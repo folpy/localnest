@@ -33,6 +33,8 @@ final class MainViewModel {
     var dataLocationPendingRestart: Bool = false
 
     // detail projektu
+    var devPlan: [DevProcessSpec] = []
+    var devStates: [DevProcessState] = []
     var logKind: String = "access"
     var logText: String = ""
     var detailDbInfo: LocalNestEngine.ProjectDbInfo?
@@ -145,6 +147,34 @@ final class MainViewModel {
         services = status.services
         httpPort = status.httpPort
         mariadbPort = status.mariadbPort
+        loadDevStatus()
+    }
+
+    /// Stav vývojových procesů vybraného Laravel projektu (detail + periodický refresh).
+    func loadDevStatus() {
+        guard let engine, let projectId = selectedProjectId,
+              let project = projects.first(where: { $0.id == projectId }),
+              project.framework == .laravel else {
+            devPlan = []
+            devStates = []
+            return
+        }
+        devPlan = (try? engine.devPlan(projectId: project.id)) ?? []
+        devStates = (try? engine.devStatus(projectId: project.id)) ?? []
+    }
+
+    func startDevProcesses() {
+        guard let projectId = selectedProjectId else { return }
+        runAsync(message: "Spouštím vývojové procesy…") { engine in
+            _ = try engine.devStart(projectId: projectId)
+        }
+    }
+
+    func stopDevProcesses() {
+        guard let projectId = selectedProjectId else { return }
+        runAsync(message: "Zastavuji vývojové procesy…") { engine in
+            _ = try engine.devStop(projectId: projectId)
+        }
     }
 
     private func startStatusTimer() {
@@ -315,6 +345,7 @@ final class MainViewModel {
         guard let engine, let projectId = selectedProjectId,
               let project = projects.first(where: { $0.id == projectId }) else { return }
         detailDbInfo = try? engine.projectDbInfo(projectId: project.id, extraRoots: fixtureRoots())
+        loadDevStatus()
         reloadLog()
         logTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             self?.reloadLog()

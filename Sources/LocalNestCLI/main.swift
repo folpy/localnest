@@ -36,6 +36,9 @@ Použití:
   localnest php remove <verze> [--yes] [--json]
   localnest exec <projekt> -- <příkaz…>
   localnest env <projekt>
+  localnest dev start <projekt> [--json]
+  localnest dev stop <projekt> [--json]
+  localnest dev status [<projekt>] [--json]
   localnest logs [projekt] [access|error] [--tail N]
 """
 
@@ -298,6 +301,71 @@ do {
         }
         for line in try engine.envLines(projectId: positional[1], extraRoots: fixtureRoots()) {
             print(line)
+        }
+
+    case "dev":
+        guard positional.count >= 2, ["start", "stop", "status"].contains(positional[1]) else {
+            printError("Použití: localnest dev start|stop|status [<projekt>] [--json]", json: json)
+            exit(2)
+        }
+        struct DevRow: Codable {
+            var project: String
+            var name: String
+            var label: String
+            var running: Bool
+            var pid: Int?
+        }
+        func devRows(projectId: String) throws -> [DevRow] {
+            try engine.devStatus(projectId: projectId).map {
+                DevRow(project: projectId, name: $0.name, label: $0.label, running: $0.running, pid: $0.pid)
+            }
+        }
+        switch positional[1] {
+        case "start", "stop":
+            guard positional.count >= 3 else {
+                printError("Použití: localnest dev \(positional[1]) <projekt>", json: json)
+                exit(2)
+            }
+            let projectId = positional[2]
+            _ = try engine.loadAll(extraRoots: fixtureRoots())
+            if positional[1] == "start" {
+                _ = try engine.devStart(projectId: projectId)
+            } else {
+                _ = try engine.devStop(projectId: projectId)
+            }
+            let rows = try devRows(projectId: projectId)
+            if json {
+                printJSON(rows)
+            } else {
+                for row in rows {
+                    print("\(row.project) \(row.name): \(row.running ? "BĚŽÍ (PID \(row.pid ?? 0))" : "STOP")")
+                }
+            }
+        default: // status
+            let projects = try engine.loadAll(extraRoots: fixtureRoots())
+            let targets: [Project]
+            if positional.count >= 3 {
+                guard let one = projects.first(where: { $0.id == positional[2] }) else {
+                    printError("Projekt '\(positional[2])' nenalezen", json: json)
+                    exit(1)
+                }
+                targets = [one]
+            } else {
+                targets = projects.filter { $0.framework == .laravel }
+            }
+            var allRows: [DevRow] = []
+            for project in targets {
+                allRows += try devRows(projectId: project.id)
+            }
+            if json {
+                printJSON(allRows)
+            } else if allRows.isEmpty {
+                print("Žádné Laravel projekty s vývojovými procesy")
+            } else {
+                for row in allRows {
+                    print("\(row.project) \(row.name): \(row.running ? "BĚŽÍ (PID \(row.pid ?? 0))" : "STOP")")
+                }
+            }
         }
 
     case "logs":

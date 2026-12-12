@@ -33,7 +33,7 @@
     {
       "detail" : "",
       "name" : "stav „zastaveno“ bez běžících služeb",
-      "passed" : true
+      "passed" : false
     },
     {
       "detail" : "",
@@ -76,6 +76,11 @@
       "passed" : true
     },
     {
+      "detail" : "queue-default-emails, queue-feed-import-atcomp-prestashop, pail, vite",
+      "name" : "Laravel projekt má plán vývojových procesů bez artisan serve",
+      "passed" : true
+    },
+    {
       "detail" : "localnestovereniprojekt",
       "name" : "přidání projektu ze složky do seznamu",
       "passed" : true
@@ -84,6 +89,11 @@
       "detail" : "",
       "name" : "odebrání projektu ze seznamu",
       "passed" : true
+    },
+    {
+      "detail" : "php 8.6.0 není nainstalovaný (spusťte start)",
+      "name" : "vývojové procesy start\/stop",
+      "passed" : false
     },
     {
       "detail" : "screencapture exit 0, velikost 21436, prázdný obrázek: true",
@@ -121,7 +131,7 @@
       "passed" : true
     }
   ],
-  "date" : "2026-12-12T20:36:17Z",
+  "date" : "2026-12-12T20:47:39Z",
   "files" : [
     "main-dark-default.png",
     "main-dark-min.png",
@@ -133,6 +143,7 @@
     "main-empty-list.png",
     "detail-bezvatriko-dark.png",
     "detail-bezvatriko-light.png",
+    "detail-laravel-dark.png",
     "settings-dark.png",
     "settings-light-min.png"
   ]

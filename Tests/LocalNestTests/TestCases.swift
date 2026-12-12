@@ -238,6 +238,36 @@ public func runAllTests() -> Int32 {
     check("resolver nenalezenou vrací nil",
           LocalNestEngine.ExecResolver.resolve(name: "neexistuje", searchDirs: [dirA, dirB]) == nil)
 
+    print("== vývojové procesy Laravel (plánovač) ==")
+    do {
+        // scénář bezvatriko2027: concurrently se serve (přeskočit), dvěma frontami, pail, vite; kill-přípravek přeskočit
+        let fixtureDir = (tmpBase as NSString).appendingPathComponent("laravel-dev-fixture")
+        try FileManager.default.createDirectory(atPath: fixtureDir, withIntermediateDirectories: true)
+        let composerJSON = """
+        {"scripts":{"dev":["Composer\\\\Config::disableProcessTimeout","bash -c \\"lsof -ti tcp:8081 | xargs kill -9\\"","npx concurrently -c \\"#93c5fd\\" \\"php artisan serve --port=8081\\" \\"php artisan queue:listen --queue=default,emails --tries=1 --timeout=0\\" \\"php artisan queue:listen --queue=feed-import,atcomp,prestashop --tries=1 --timeout=0\\" \\"php artisan pail --timeout=0\\" \\"npm run dev\\" --names=server,queue,imports,logs,vite"]}}
+        """
+        try composerJSON.write(toFile: (fixtureDir as NSString).appendingPathComponent("composer.json"), atomically: true, encoding: .utf8)
+        let plan = DevPlanner.plan(projectPath: fixtureDir)
+        check("plán bezvatriko2027: fronty+pail+vite, bez serve a kill",
+              plan.map { $0.name } == ["queue-default-emails", "queue-feed-import-atcomp-prestashop", "pail", "vite"],
+              plan.map { $0.name }.joined(separator: ","))
+        check("plán queue obsahuje artisan argumenty",
+              plan.first?.args.first == "artisan" && plan.first?.args.contains("--tries=1") == true)
+
+        // záložní plán bez scripts.dev: fronta + pail (vendor) + reverb (.env) + vite (package.json)
+        let fallbackDir = (tmpBase as NSString).appendingPathComponent("laravel-fallback")
+        try FileManager.default.createDirectory(atPath: fallbackDir + "/vendor/laravel/pail", withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: fallbackDir + "/vendor/laravel/reverb", withIntermediateDirectories: true)
+        try "{\"scripts\":{\"dev\":\"vite\"}}".write(toFile: (fallbackDir as NSString).appendingPathComponent("package.json"), atomically: true, encoding: .utf8)
+        try "BROADCAST_CONNECTION=reverb\n".write(toFile: (fallbackDir as NSString).appendingPathComponent(".env"), atomically: true, encoding: .utf8)
+        let fallbackPlan = DevPlanner.plan(projectPath: fallbackDir)
+        check("záložní plán: queue, pail, reverb, vite",
+              fallbackPlan.map { $0.name } == ["queue", "pail", "reverb", "vite"],
+              fallbackPlan.map { $0.name }.joined(separator: ","))
+    } catch {
+        check("plánovač vývojových procesů", false, "\(error)")
+    }
+
     print("== výsledek: \(checks - failures)/\(checks) prošlo, \(failures) selhalo ==")
     return failures == 0 ? 0 : 1
 }

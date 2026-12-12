@@ -223,11 +223,11 @@ enum VerificationRunner {
         model.services = realServices.map {
             ServiceState(name: $0.name, running: false, pid: nil, detail: "zastavený (ověření)")
         }
+        record("stav „zastaveno“ bez běžících služeb", !model.allRunning)
         await settle(0.4)
         _ = captureMain(name: "main-stopped.png") ||
             renderFallback(MainView(model: model).verificationContent,
                            size: CGSize(width: 920, height: 612), scheme: .dark, name: "main-stopped.png")
-        record("stav „zastaveno“ bez běžících služeb", !model.allRunning)
         model.services = realServices
         model.refreshLight()
 
@@ -286,6 +286,19 @@ enum VerificationRunner {
         NSApp.appearance = NSAppearance(named: .darkAqua)
         record("detail projektu vykreslen tmavý i světlý", true)
 
+        // detail Laravel projektu (sekce Vývojové procesy)
+        model.selectedProjectId = "bezvatriko2027"
+        model.onSelectionChanged()
+        await settle(1.2)
+        record("Laravel projekt má plán vývojových procesů bez artisan serve",
+               !model.devPlan.isEmpty && !model.devPlan.contains { $0.commandDescription.contains("artisan serve") },
+               model.devPlan.map { $0.name }.joined(separator: ", "))
+        _ = captureMain(name: "detail-laravel-dark.png") ||
+            renderFallback(ProjectDetailView(model: model, project: model.selectedProject!).verificationContent,
+                           size: CGSize(width: 760, height: 1100), scheme: .dark, name: "detail-laravel-dark.png")
+        model.selectedProjectId = "bezvatriko"
+        model.onSelectionChanged()
+
         // MARK: - přidání a odebrání projektu (dočasná složka, po kontrole zase uklidit)
         do {
             let tmpDir = (NSTemporaryDirectory() as NSString)
@@ -310,6 +323,40 @@ enum VerificationRunner {
             model.onSelectionChanged()
         } catch {
             record("přidání/odebrání projektu", false, "\(error)")
+        }
+
+        // MARK: - vývojové procesy na dočasném Laravel fixture projektu (bezpečný start/stop)
+        do {
+            let fixtureDir = (NSTemporaryDirectory() as NSString)
+                .appendingPathComponent("LocalNestDevFixture")
+            try? FileManager.default.removeItem(atPath: fixtureDir)
+            try FileManager.default.createDirectory(atPath: fixtureDir, withIntermediateDirectories: true)
+            try "<?php echo \"stub artisan\\n\"; sleep(60);".write(
+                toFile: (fixtureDir as NSString).appendingPathComponent("artisan"), atomically: true, encoding: .utf8)
+            try """
+            {"scripts":{"dev":["npx concurrently \\"php artisan serve\\" \\"php artisan queue:listen --tries=1\\" \\"php artisan pail --timeout=0\\""]},"require":{"php":"^8.3"}}
+            """.write(toFile: (fixtureDir as NSString).appendingPathComponent("composer.json"), atomically: true, encoding: .utf8)
+            if let engine = model.engine {
+                let created = try engine.registerProject(atPath: fixtureDir)
+                // advisor může navrhnout nenainstalovanou verzi (8.6) — pro test nastavíme nainstalovanou 8.3
+                if !model.installedPhpVersions.contains(created.phpVersion) {
+                    _ = try engine.setPhpVersion(projectId: created.id, version: .v83, installIfNeeded: false)
+                }
+                let started = try engine.devStart(projectId: created.id)
+                let queueRunning = started.first { $0.name.hasPrefix("queue") }?.running ?? false
+                record("vývojové procesy nastartují (fronta běží)", queueRunning,
+                       started.map { "\($0.name)=\($0.running)" }.joined(separator: ", "))
+                let stopped = try engine.devStop(projectId: created.id)
+                record("vývojové procesy se zastaví jedním příkazem",
+                       stopped.allSatisfy { !$0.running })
+                try engine.unregisterProject(projectId: created.id)
+                model.refresh()
+            } else {
+                record("vývojové procesy (engine nedostupný)", false)
+            }
+            try? FileManager.default.removeItem(atPath: fixtureDir)
+        } catch {
+            record("vývojové procesy start/stop", false, "\(error)")
         }
 
         // MARK: - nastavení (skutečné okno Nastavení)

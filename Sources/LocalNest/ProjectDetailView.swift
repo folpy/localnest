@@ -16,6 +16,9 @@ struct ProjectDetailView: View {
             configurationSection.cardStyle()
             databaseSection.cardStyle()
             openSection.cardStyle()
+            if project.framework == .laravel {
+                devSection.cardStyle()
+            }
             logsSection.cardStyle()
         }
         .padding(16)
@@ -39,6 +42,9 @@ struct ProjectDetailView: View {
                         configurationSection.cardStyle()
                         databaseSection.cardStyle()
                         openSection.cardStyle()
+                        if project.framework == .laravel {
+                            devSection.cardStyle()
+                        }
                         logsSection
                             .cardStyle()
                             .id("detailLogs")
@@ -279,6 +285,62 @@ struct ProjectDetailView: View {
                 .frame(width: 220, alignment: .leading)
                 Button("Otevřít terminál") { model.openWithApp(model.terminalAppName, folderPath: project.path) }
                 Spacer()
+            }
+        }
+    }
+
+    /// Vývojové procesy Laravel projektu (fronta, Vite, Pail, Reverb) pod správnou PHP verzí.
+    private var devSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Vývojové procesy")
+                .font(.headline)
+
+            if model.devPlan.isEmpty {
+                Text("Projekt nemá definované vývojové procesy (chybí scripts.dev v composer.json).")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(model.devPlan, id: \.name) { spec in
+                    let state = model.devStates.first { $0.name == spec.name }
+                    let running = state?.running ?? false
+                    HStack(spacing: 8) {
+                        Circle()
+                            .fill(running ? Color.green : Color.secondary)
+                            .frame(width: 9, height: 9)
+                        Text(spec.label)
+                        Spacer()
+                        Text(running ? "BĚŽÍ" : "STOP")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(running ? Color.green : Color.secondary)
+                        if let pid = state?.pid, running {
+                            Text("PID \(pid)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+
+                let anyRunning = model.devStates.contains { $0.running }
+                HStack(spacing: 8) {
+                    if anyRunning {
+                        Button(role: .destructive) { model.stopDevProcesses() } label: {
+                            Label("Zastavit vývojové procesy", systemImage: "stop.fill")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                        .disabled(model.busy)
+                    } else {
+                        Button { model.startDevProcesses() } label: {
+                            Label("Spustit vývojové procesy", systemImage: "play.fill")
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .disabled(model.busy)
+                    }
+                    Spacer()
+                }
+                Text("Web obsluhuje LocalNest (Nginx + PHP-FPM), samostatný „artisan serve“ se nespouští.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }
