@@ -21,17 +21,25 @@ Stav: **kód hotový, vizuální kontrola čeká na oprávnění k nahrávání 
 | Konzistence s Lumichatem | ✓ konstrukcí | stejné vzory: sdílený `@Observable` view model bez `@State`, grouped Form v Nastavení, menu-bar item, české texty |
 | Screenshoty jako důkaz | ⏳ blokováno | viz níže |
 
-### Blokace: oprávnění k nahrávání obrazovky
+### Blokace: oprávnění k nahrávání obrazovky (ověřeno 12. 12. 2026)
 
-`screencapture` i `osascript` (System Events) v agentí session vracejí chybu
-oprávnění (TCC). Pro dokončení vizuální kontroly je potřeba na tomto Macu povolit:
+Uživatel oprávnění zapnul, ale `screencapture` i `osascript` (System Events)
+dál vracejí chybu oprávnění. Příčina podle ancestry procesu této session:
+shell → opencode-pty → opencode → fish/zsh → login → **iTermServer →
+iTerm.app**. Oprávnění tedy musí mířit na **iTerm** (ne na OpenCode desktop,
+který v řetězci není). Přesný postup pro uživatele:
 
-1. **Nastavení systému → Soukromí a zabezpečení → Nahrávání obrazovky** —
-   zapnout pro aplikaci, ve které agent běží (podle toho, odkud se zadává:
-   Terminal / iTerm / OpenCode — když je v seznamu vícero, zapnout všechny tři).
-2. Stejně pro **Přístupnost** (Accessibility) téže aplikace — pro ověření oken/fokusu.
+1. **Nastavení systému → Soukromí a zabezpečení → Screen Recording**
+   (Nahrávání obrazovky): zapnout **iTerm**.
+2. Stejně v sekci **Accessibility** (Přístupnost): zapnout **iTerm**.
+3. **Úplně restartovat iTerm** (Cmd+Q a znovu otevřít) — oprávnění se u
+   běžícího iTermu často projeví až po restartu. Restart uzavře i tuto
+   agentní session; po opětovném spuštění stačí napsat
+   „pokračuj ve vizuální kontrole Fáze 3“ a naváže se zde.
 
-Po povolení pořídí agent screenshoty (hlavní okno, detail projektu, Nastavení,
-chybový stav; světlý/tmavý režim) do `docs/ux-checks/`, projde uživatelské úkoly
-myší/klávesnicí a tento záznam doplní o nálezy a opravy. Teprve pak se Fáze 3
-označí za hotovou podle §10.8.
+Po povolení pořídí agent screenshoty (hlavní okno při výchozí/minimální/max.
+velikosti, detail projektu, Nastavení, chybový a prázdný stav; světlý/tmavý
+režim) do `docs/ux-checks/`, projde uživatelské úkoly myší/klávesnicí a tento
+záznam doplní o nálezy a opravy. Teprve pak se Fáze 3 označí za hotovou
+podle §10.8. (Mezitím oprava stability portu MariaDB při restartu —
+vlastní běžící služba se už při výběru portu nepovažuje za cizí obsazení.)

@@ -496,13 +496,34 @@ public final class LocalNestEngine {
     public func resolvePorts() throws -> (http: Int, mariadb: Int) {
         var settings = store.loadSettings()
         let running = processes.statusAll(phpVersions: []).contains { $0.name == "nginx" && $0.running }
-        func resolve(saved: Int?, presets: [Int]) -> Int {
+        // Port, který právě používá naše vlastní služba, nesmí vypadat jako „obsazený cizím":
+        // jinak by restart při běžící MariaDB tiše přepnul port na jinou předvolbu.
+        func configuredMariaPort() -> Int? {
+            guard let text = try? String(contentsOfFile: paths.run + "/mariadb.cnf", encoding: .utf8) else { return nil }
+            for line in text.components(separatedBy: "\n") where line.hasPrefix("port") {
+                if let value = Int(line.components(separatedBy: "=").last?.trimmingCharacters(in: .whitespaces) ?? "") {
+                    return value
+                }
+            }
+            return nil
+        }
+        func configuredHttpPort() -> Int? {
+            let sitesDir = paths.run + "/sites"
+            guard let files = try? FileManager.default.contentsOfDirectory(atPath: sitesDir),
+                  let first = files.first,
+                  let text = try? String(contentsOfFile: (sitesDir as NSString).appendingPathComponent(first), encoding: .utf8),
+                  let range = text.range(of: "listen 127.0.0.1:", options: .literal) else { return nil }
+            let tail = text[range.upperBound...]
+            return Int(tail.prefix { $0.isNumber })
+        }
+        func resolve(saved: Int?, presets: [Int], configuredPort: Int?) -> Int {
+            if let saved, saved == configuredPort { return saved }
             if let saved, running || PortPicker.isFree(saved) { return saved }
             if let picked = PortPicker.pickFree(candidates: presets) { return picked }
             return presets[0]
         }
-        let http = resolve(saved: settings.httpPort, presets: PortPicker.httpPresets)
-        let mariadb = resolve(saved: settings.mariadbPort, presets: PortPicker.mariadbPresets)
+        let http = resolve(saved: settings.httpPort, presets: PortPicker.httpPresets, configuredPort: configuredHttpPort())
+        let mariadb = resolve(saved: settings.mariadbPort, presets: PortPicker.mariadbPresets, configuredPort: configuredMariaPort())
         if settings.httpPort != http || settings.mariadbPort != mariadb {
             settings.httpPort = http
             settings.mariadbPort = mariadb
