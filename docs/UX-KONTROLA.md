@@ -103,3 +103,34 @@ Po opravě jsou zaškrtávátka, zdroje/cíle i stavy dumpů na snímku čiteln�
 - `detail-bezvatriko-dark.png`, `detail-bezvatriko-light.png` — detail v obou režimech (nové přepínače HTTPS)
 - `settings-dark.png`, `settings-light-min.png` — Nastavení vč. portu HTTPS a sekce Domény (hosts) (vykreslené sekce, viz limitace Fáze 3)
 - `verification-report.json` — strojový report (30/34)
+
+## Fáze 5 — závěrečná kontrola celé aplikace (12. 12. 2026)
+
+Závěrečný průchod checklistu §10.8 na všech obrazovkách po změnách Fází 4–5
+(integrovaný ověřovací režim, build 12. 12. 2026; report 31/35 — FAIL jsou
+výhradně limitace prostředí známé z Fáze 3: prázdné zachycení skutečného
+okna Nastavení a sheetu průvodce přes okno → použité vykreslení obsahu,
+syntetický Tab bez Accessibility důvěry).
+
+| Bod checklistu (§10.8) | Stav | Důkaz |
+|---|---|---|
+| Velikosti okna (výchozí/min/max) | ✓ | `main-dark-default.png` (920×612), `main-dark-min.png`, `main-dark-large.png` (1400×900) |
+| Seznam v reálném rozsahu (62 projektů) | ✓ | hlavní okno + patička „62 z 62“; řádky čitelné, stav DB textem i ikonou |
+| Všechny stavy | ✓ | běžící/zastavené/chybový banner/prázdné hledání/prázdný seznam (Fáze 3 přípony), varování diagnostiky (1× v Nastavení: chybějící `.php-version` u 41 projektů + tlačítko opravy) |
+| Světlý a tmavý režim | ✓ | `main-light-default.png`, `detail-bezvatriko-light.png`, `settings-light-min.png` |
+| Klávesnice | ◐ částečně | focus ring + programová kontrola výběru/hledání; syntetický Tab v tomto prostředí nedoručitelný (report) — doporučeno ruční doplnění uživatelem |
+| Přístupnost | ✓ | stavy mají ikonu i text (běží/stop, DB připravena/chybí, OK/Varování/Chyba u diagnostiky), české popisky všude |
+| Jen výběr, žádné psaní (§10.7) | ✓ | grep TextField = pouze vyhledávání; nově: diagnostika (tlačítka), odinstalace runtime (tlačítko + inline potvrzení), port HTTPS (picker) |
+| Chybové/potvrzovací hlášky | ✓ | chybový banner; potvrzení odebrání PHP (dialog) a odinstalace runtime (inline potvrzení v Nastavení) |
+| Konzistence s Lumichatem | ✓ | stejné vzory jako dosud; nové sekce Nastavení stejným grouped Form stylem |
+| Screenshoty jako důkaz | ✓ | níže; strojový report `verification-report.json` (31/35, datum běhu v reportu) |
+
+**Nové obrazovky Fáze 5:** sekce **Diagnostika** v Nastavení (12 kontrol
+s ikonou, slovním stavem, detailem a opravnými tlačítky) a sekce
+**Odinstalace** s potvrzením — obě viditelné na `settings-dark.png`
+(vykreslené sekce Nastavení; nativní pickery/tlačítka renderer kreslí
+prázdné, popisky a rozložení jsou kompletní — viz limitace Fáze 3).
+
+**Soubory v této kontrole (aktuální build):** všechny snímky
+z předchozích sekcí přegenerované tímto během (`main-*`, `detail-*`,
+`migration-wizard-dark.png`, `settings-*.png`, `verification-report.json`).

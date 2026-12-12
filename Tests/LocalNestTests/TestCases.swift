@@ -397,6 +397,62 @@ public func runAllTests() -> Int32 {
         check("Fáze 4 (inventář/pravidla/https/hosts)", false, "\(error)")
     }
 
+    print("== Fáze 5: doctor (podpůrné funkce + oprava .php-version) ==")
+    do {
+        let modules = DoctorSupport.parsePhpModules("""
+        [PHP Modules]
+        Core
+        curl
+        intl
+        [Zend Modules]
+        Zend OPcache
+        """)
+        check("doctor: parsování php -m", modules == ["core", "curl", "intl"], "\(modules)")
+        check("doctor: živý proces poznán", DoctorSupport.isProcessAlive(pid: Int(getpid())))
+        check("doctor: mrtvý proces poznán", !DoctorSupport.isProcessAlive(pid: 999_999))
+
+        if let manifest = decodedManifest {
+            let doctorBase = (tmpBase as NSString).appendingPathComponent("doctor-engine")
+            let doctorPaths = AppPaths(base: doctorBase)
+            let doctorEngine = LocalNestEngine(paths: doctorPaths, manifest: manifest)
+            let projDir = (doctorBase as NSString).appendingPathComponent("bezphpverze")
+            try FileManager.default.createDirectory(atPath: projDir, withIntermediateDirectories: true)
+            try "<?php".write(toFile: (projDir as NSString).appendingPathComponent("index.php"), atomically: true, encoding: .utf8)
+            let proj = Project(id: "bezphpverze", path: projDir, docroot: ".", framework: .generic,
+                               phpVersion: .v83, host: "bezphpverze.localnest",
+                               database: DatabaseAssignment(instance: "default-11.4", name: "localnest_bezphpverze", user: "localnest_bezphpverze"))
+            try RegistryStore(paths: doctorPaths).saveProjects([proj])
+            let report = try doctorEngine.doctorReport()
+            let versionCheck = report.checks.first { $0.id == "php-version-files" }
+            check("doctor: chybějící .php-version je varování",
+                  versionCheck?.status == "warning" && versionCheck?.detail.contains("bezphpverze") == true,
+                  versionCheck?.detail ?? "chybí")
+            check("doctor: součty sedí", report.okCount + report.warningCount + report.errorCount == report.checks.count)
+            let fixed = try doctorEngine.repairPhpVersionFiles()
+            let written = (try? String(contentsOfFile: (projDir as NSString).appendingPathComponent(".php-version"), encoding: .utf8)) ?? ""
+            check("doctor oprava: .php-version zapsán podle registru",
+                  fixed >= 1 && written.trimmingCharacters(in: .whitespacesAndNewlines) == "8.3")
+            let afterRepair = try doctorEngine.doctorReport()
+            check("doctor po opravě: .php-version OK",
+                  afterRepair.checks.first { $0.id == "php-version-files" }?.status == "ok")
+            // odinstalace runtime dat na dočasném enginu: smaže runtimes/, registr nechá
+            let fakeRuntime = (doctorPaths.runtimes as NSString).appendingPathComponent("php/fake.bin")
+            try FileManager.default.createDirectory(atPath: (fakeRuntime as NSString).deletingLastPathComponent,
+                                                     withIntermediateDirectories: true)
+            try "x".write(toFile: fakeRuntime, atomically: true, encoding: .utf8)
+            try doctorEngine.uninstallRuntimeData()
+            let stillThere = FileManager.default.fileExists(atPath: doctorPaths.runtimes)
+            let registryIds = RegistryStore(paths: doctorPaths).loadProjects().map { $0.id }
+            check("odinstalace runtime: adresář runtimes smazán, registr zachován",
+                  !stillThere && registryIds.contains("bezphpverze"),
+                  "runtimes existuje=\(stillThere)")
+        } else {
+            check("doctor engine test (chybí manifest)", false)
+        }
+    } catch {
+        check("doctor", false, "\(error)")
+    }
+
     print("== výsledek: \(checks - failures)/\(checks) prošlo, \(failures) selhalo ==")
     return failures == 0 ? 0 : 1
 }

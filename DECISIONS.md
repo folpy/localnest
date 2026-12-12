@@ -516,4 +516,87 @@ a hodnoty v `docs/MIGRATION-Z-MAMP.md`); teprve potom se weby připojí na
 naimportované databáze místo MAMP. Izolovaná MariaDB 10.11 na projekt
 zůstává odložená (picker v detailu je disabled) — není podmínkou Fáze 4.
 
-**Další krok: Fáze 5 — až po schválení Fáze 4 uživatelem.**
+**Fáze 4 schválena uživatelem 12. 12. 2026; pokračování Fází 5.**
+
+---
+
+## 16. Fáze 5 — doctor, výkon, release, docs, odinstalace, závěrečná kontrola (12. 12. 2026)
+
+**Doctor (`Doctor.swift`, CLI `localnest doctor`, GUI Nastavení → Diagnostika):**
+12 kontrol — porty HTTP/HTTPS/MariaDB (volný, nebo drží naše služba; jinak
+chyba s odkazem na picker v Nastavení), stav služeb, ping MariaDB, povinné
+extensiony profilu per verze z `php -m` (s vygenerovanou `php.ini` verze),
+soubory `.php-version` vůči registru, existence docrootů, zastaralé PID
+soubory, certifikáty zapnutých HTTPS projektů, velikosti runtime/dat
+a volné místo, hosts blok. Opravy tlačítky: Start služeb, doplnění
+`.php-version` (standardní app chování §8), generování certifikátů.
+Živý běh 12. 12. 2026: **11 OK, 1 varování** — 41 projektů nemá
+`.php-version` (nikdy jim nebyla verze přiřazena přes aplikaci). Opravu
+jsem **nekliknul** — hromadný zápis do cizích projektů jen na vědomou akci
+uživatele v GUI. Exit kód CLI doctoru je 1 při chybách, jinak 0.
+
+**Výkon (měřeno, viz `docs/VYKON.md`):** studený start stacku 3,5 s
+(cíl < 10 s), hello-php TTFB medián 0,6 ms (cíl < 20 ms), přepnutí verze
+~1 s, idle CPU 0,0 %, import 353 MB dumpu ~44 s. Do Nginx přibyly
+`sendfile`/`tcp_nopush` (Fáze 5), FPM zůstává `dynamic` dle spike Fáze 0.
+**Poctivě:** plné TTFB srovnání zástupných projektů s MAMP baseline
+(Fáze 0: bezvatriko celá homepage 964 ms, 4fold ~1029 ms) zatím není
+jablko-vs-jablko — projekty přes LocalNest do sladění DB configu vrací
+DB-chybové odpovědi (~1 ms). Sladění je ruční krok uživatele
+(`MIGRATION-Z-MAMP.md`); projekty se bez schválení uživatele nemění,
+takže srovnání plných stránek patří až po něm. Stackové metriky cíle
+zadání (§12) splňují hluboko.
+
+**Release:** vytvořen `publish-release.sh` (vzor Lumichat): testy → bump
+verze v `Info.plist` → build → zip `build/releases/LocalNest-<verze>.zip`
+(appka + CLI) → GitHub release přes `gh`, pokud je k dispozici remote
+(v tomto repou remote není, takže ostrý běh bez něj zip jen připraví).
+Ověřeno `--dry-run`: zip 2,6 MB vznikl, nic se nepublikuje ani nebumpuje.
+**Sparkle a notarizace odloženy** — jsou podmíněné rozhodnutím uživatele
+(§17/5 zadání, případný placený Developer Program agent nezakládá);
+skript appcast záměrně netvoří.
+
+**Odinstalace runtime dat:** engine `uninstallRuntimeData()` zastaví služby
+i vývojové procesy a smaže jen `runtimes/` (stažené binárky, ~0,75 GB).
+Projekty, registr, databáze, nastavení a certifikáty zůstávají; runtime se
+stáhne znovu při startu. GUI: Nastavení → Odinstalace s inline potvrzením.
+CLI: `localnest uninstall-data --yes` (bez `--yes` odmítne). Ověřeno unit
+testem na dočasném enginu. Po aplikaci zůstávají `.php-version` v projektech
+a případný hosts blok (odebratelný v Nastavení).
+
+**Dokumentace:** nové `docs/CLI.md` (kompletní kontrakt vč. JSON schémat
+a exit kódů), `docs/TROUBLESHOOTING.md`, `docs/ARCHITECTURE.md`,
+`docs/VYKON.md`; navazuje na `MIGRATION-Z-MAMP.md` z Fáze 4.
+
+**Velikost na disku (12. 12. 2026):** datová složka aplikace celkem ~14 GB —
+data MariaDB 9,3 GB (vč. naimportovaných databází 4 schválených projektů),
+migrační dumpy 4,2 GB (z toho bezvatriko 3,8 GB; po sladění configů lze
+smazat), stažené runtime binárky 756 MB, logy/configy zbytek (~0,2 GB).
+Samotná appka má 4,9 MB, CLI ~1 MB. Volných 61,7 GB.
+
+**Akceptační checklist (§16 zadání) — poctivý stav:**
+- Čerstvý start z GUI i CLI bez terminálu: ano (mnohonásobně ověřeno).
+  Homepage zástupných projektů přes LocalNest běží; **admin/login až po
+  sladění DB configu** (ruční krok uživatele, viz výše) — tohle je jediná
+  vědomě neuzavřená položka a je to rozhodnutí zadání (app configy projektů
+  needituje), ne technická neschopnost stacku.
+- 5.6 + 8.x současně, přepnutí bez restartu: ano (smoke testy + živě).
+- Shim i `exec` se správnou verzí: ano. MariaDB import vč. velkého dumpu,
+  připojení 5.6 i 8.x, restart zachová data, žádní sirotci: ano (smoke).
+- Agent scénář jen terminálem: ano, zdokumentováno v `docs/CLI.md`.
+- Výkon: stackové metriky ano; plné TTFB projektů po sladění DB configu.
+- Migrace vedle MAMPU podle dokumentu: ano (Fáze 4, 4 projekty);
+  rollback = MAMP configy nedotčeny + stop/start smoke testy.
+- Nastavení jen výběrem (§10.7): ano — vč. doctoru a odinstalace
+  (potvrzení tlačítky, žádné pole).
+- UX/UI kontrola: ano — závěrečný průchod v `docs/UX-KONTROLA.md`,
+  screenshoty odpovídají buildu z 12. 12. 2026 (31/35; FAIL = limitace
+  prostředí popsané u Fáze 3).
+- Testy: `run_tests.sh` 90/90, `smoke.sh` + `smoke-phase2.sh` zelené.
+
+**Odložené vědomě:** Adminer (`/dbadmin`, §17/4 — volitelné, není podmínkou
+hotovo kritérií; přidání vyžaduje stažený soubor s checksumem do manifestu),
+izolovaná MariaDB 10.11 na projekt, Sparkle/notarizace (rozhodnutí uživatele),
+plné TTFB srovnání projektů (po sladění DB configů uživatelem).
+
+**Fáze 5 hotová dle zadání; žádné další fáze už nejsou.**

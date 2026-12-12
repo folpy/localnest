@@ -437,6 +437,13 @@ enum VerificationRunner {
             record("připravený obsah /etc/hosts", false, "\(error)")
         }
 
+        // MARK: - Fáze 5: diagnostika načtena (jen čtení; opravy se v ověření neklikají)
+        model.loadDoctor()
+        let doctorIds = model.doctorChecks.map { $0.id }
+        record("diagnostika obsahuje kontroly portů, služeb, rozšíření a disku",
+               ["port-http", "services", "extensions", "disk", "php-version-files", "https-certificates"].allSatisfy { doctorIds.contains($0) },
+               model.doctorChecks.map { "\($0.id)=\($0.status)" }.joined(separator: ", "))
+
         // MARK: - nastavení (skutečné okno Nastavení)
         NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -453,7 +460,7 @@ enum VerificationRunner {
             var captured = captureWindow(id: settings.id, name: "settings-dark.png")
             if !captured {
                 captured = renderFallback(SettingsView(model: model).verificationContent,
-                                   size: CGSize(width: 720, height: 1400), scheme: .dark, name: "settings-dark.png")
+                                   size: CGSize(width: 720, height: 2450), scheme: .dark, name: "settings-dark.png")
             }
             record("okno Nastavení zachyceno", captured)
             setWindowSize(settings.window, CGSize(width: 560, height: 520))
@@ -470,7 +477,7 @@ enum VerificationRunner {
         } else {
             record("okno Nastavení nalezeno a zachyceno", false, "po showSettingsWindow: žádné okno")
             _ = renderFallback(SettingsView(model: model).verificationContent,
-                               size: CGSize(width: 720, height: 1400), scheme: .dark, name: "settings-dark.png")
+                               size: CGSize(width: 720, height: 2450), scheme: .dark, name: "settings-dark.png")
         }
 
         // MARK: - klávesnice: Tab přesouvá fokus v rámci vlastního okna

@@ -17,6 +17,8 @@ struct SettingsView: View {
             limitsSection
             phpSection
             foldersSection
+            doctorSection
+            uninstallSection
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -30,6 +32,8 @@ struct SettingsView: View {
             limitsSection
             phpSection
             foldersSection
+            doctorSection
+            uninstallSection
         }
         .formStyle(.grouped)
         .tint(.nestBrand)
@@ -211,6 +215,84 @@ struct SettingsView: View {
                 Text("Staticky vestavěná rozšíření (většina) nelze vypnout.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var doctorSection: some View {
+        Section("Diagnostika") {
+            if model.doctorChecks.isEmpty {
+                Text("Diagnostika zatím nebyla spuštěna.")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(model.doctorChecks, id: \.id) { check in
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Image(systemName: check.status == "ok" ? "checkmark.circle.fill"
+                                          : (check.status == "warning" ? "exclamationmark.triangle.fill" : "xmark.octagon.fill"))
+                                .foregroundStyle(check.status == "ok" ? Color.green
+                                                 : (check.status == "warning" ? Color.orange : Color.red))
+                            Text(check.title)
+                                .font(.body.weight(.medium))
+                            Text(check.status == "ok" ? "OK" : (check.status == "warning" ? "Varování" : "Chyba"))
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            doctorFixButton(check)
+                        }
+                        Text(check.detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            Button("Spustit diagnostiku") { model.loadDoctor() }
+                .disabled(model.busy)
+        }
+    }
+
+    @ViewBuilder
+    private func doctorFixButton(_ check: DoctorCheck) -> some View {
+        switch check.id {
+        case "services":
+            if check.status != "ok" {
+                Button("Spustit služby") { model.start() }
+                    .disabled(model.busy)
+            }
+        case "php-version-files":
+            if check.status != "ok" {
+                Button("Doplnit soubory") { model.repairPhpVersionFiles() }
+                    .disabled(model.busy)
+            }
+        case "https-certificates":
+            if check.status != "ok" {
+                Button("Vygenerovat certifikáty") { model.repairHttpsCertificates() }
+                    .disabled(model.busy)
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    private var uninstallSection: some View {
+        Section("Odinstalace") {
+            Text("Odebere stažené binárky PHP, MariaDB a Nginx (necelý 1 GB). Projekty, databáze, nastavení ani certifikáty se tím nemění — runtime se stáhne znovu při příštím startu.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if model.pendingUninstallRuntime {
+                HStack(spacing: 8) {
+                    Text("Opravdu odebrat runtime data?")
+                        .foregroundStyle(.red)
+                    Spacer()
+                    Button("Odebrat runtime data", role: .destructive) { model.uninstallRuntimeData() }
+                        .disabled(model.busy)
+                    Button("Zrušit") { model.pendingUninstallRuntime = false }
+                        .disabled(model.busy)
+                }
+            } else {
+                Button("Odinstalovat runtime data…", role: .destructive) { model.pendingUninstallRuntime = true }
+                    .disabled(model.busy)
             }
         }
     }

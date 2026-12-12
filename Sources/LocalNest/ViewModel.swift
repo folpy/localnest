@@ -39,6 +39,9 @@ final class MainViewModel {
     var showMigrationWizard: Bool = false
     var migrationSummaries: [MigrationProjectSummary] = []
     var migrationSelection: Set<String> = []
+    var doctorChecks: [DoctorCheck] = []
+    var doctorLoaded: Bool = false
+    var pendingUninstallRuntime: Bool = false
     var devPlan: [DevProcessSpec] = []
     var devStates: [DevProcessState] = []
     var logKind: String = "access"
@@ -311,6 +314,35 @@ final class MainViewModel {
     func removeHostsBlock() {
         runAsync(message: "Odebírám domény LocalNest z /etc/hosts (potvrďte heslo správce)…") { engine in
             try self.privilegedHostsWrite(engine: engine, install: false)
+        }
+    }
+
+    // MARK: - Fáze 5: diagnostika (doctor) a odinstalace runtime dat
+
+    func loadDoctor() {
+        guard let engine else { return }
+        doctorLoaded = true
+        if let report = try? engine.doctorReport(extraRoots: fixtureRoots()) {
+            doctorChecks = report.checks
+        }
+    }
+
+    func repairPhpVersionFiles() {
+        runAsync(message: "Doplňuji soubory .php-version…") { engine in
+            _ = try engine.repairPhpVersionFiles(extraRoots: self.fixtureRoots())
+        }
+    }
+
+    func repairHttpsCertificates() {
+        runAsync(message: "Generuji chybějící certifikáty…") { engine in
+            try engine.repairHttpsCertificates()
+        }
+    }
+
+    func uninstallRuntimeData() {
+        pendingUninstallRuntime = false
+        runAsync(message: "Odinstalovávám runtime data…") { engine in
+            try engine.uninstallRuntimeData()
         }
     }
 
@@ -644,6 +676,7 @@ final class MainViewModel {
                     self.message = "Hotovo"
                     self.refresh()
                     self.onSelectionChanged()
+                    if self.doctorLoaded { self.loadDoctor() }
                 }
             } catch {
                 DispatchQueue.main.async {

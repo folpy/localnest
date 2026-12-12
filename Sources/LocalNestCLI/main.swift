@@ -40,6 +40,8 @@ Použití:
   localnest hosts status [--json]
   localnest hosts install [--json]
   localnest hosts remove [--json]
+  localnest doctor [--json]
+  localnest uninstall-data --yes [--json]
   localnest php versions [--installed] [--json]
   localnest php install <verze> [--json]
   localnest php remove <verze> [--yes] [--json]
@@ -514,6 +516,29 @@ do {
         default:
             break
         }
+
+    case "doctor":
+        let report = try engine.doctorReport(extraRoots: fixtureRoots())
+        if json {
+            printJSON(report)
+        } else {
+            print("LocalNest doctor — \(report.checks.count) kontrol (OK \(report.okCount), varování \(report.warningCount), chyby \(report.errorCount))")
+            for check in report.checks {
+                let mark = check.status == "ok" ? "OK " : (check.status == "warning" ? "!  " : "X  ")
+                print("[\(mark)] \(check.title): \(check.detail)")
+            }
+        }
+        if report.errorCount > 0 { exit(1) }
+
+    case "uninstall-data":
+        guard assumeYes else {
+            printError("Odinstalování runtime dat vyžaduje --yes (smažou se stažené binárky PHP/MariaDB/Nginx; projekty a databáze zůstanou).", json: json)
+            exit(2)
+        }
+        try engine.uninstallRuntimeData()
+        struct UninstallOutput: Codable { var runtimeRemoved: Bool; var dataKept: Bool }
+        if json { printJSON(UninstallOutput(runtimeRemoved: true, dataKept: true)) }
+        else { print("Runtime binárky odebrány. Projekty, databáze a nastavení v datové složce aplikace zůstávají — runtime se stáhne znovu při příštím startu.") }
 
     case "logs":
         let projectId = positional.count >= 2 ? positional[1] : nil

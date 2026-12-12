@@ -44,6 +44,8 @@ public enum ConfigGenerator {
         http {
             access_log \(q(paths.logs + "/nginx-access.log"));
             client_max_body_size 256M;
+            sendfile on;
+            tcp_nopush on;
             gzip on;
             gzip_types text/plain text/css application/javascript application/json image/svg+xml;
             gzip_min_length 1024;
