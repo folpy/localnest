@@ -11,16 +11,12 @@ struct ProjectDetailView: View {
     /// Sestava pro integrované ověření (§10.8): stejné sekce bez ScrollView,
     /// který ImageRenderer vykresluje prázdný.
     var verificationContent: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 14) {
             headerSection
-            Divider()
-            configurationSection
-            Divider()
-            databaseSection
-            Divider()
-            openSection
-            Divider()
-            logsSection
+            configurationSection.cardStyle()
+            databaseSection.cardStyle()
+            openSection.cardStyle()
+            logsSection.cardStyle()
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -29,50 +25,72 @@ struct ProjectDetailView: View {
     var body: some View {
         // Hlavička je pevná nad scrollujícím obsahem — uvnitř ScrollView končí
         // při prvním zobrazení schovaná pod toolbarou detailu (ověřeno screenshotem).
-        VStack(spacing: 0) {
-            headerSection
-                .padding(.horizontal, 16)
-                // horní odsazení přes výšku toolbaru detailu — hlavička by jinak začínala pod ní schovaná
-                .padding(.top, 64)
-                .padding(.bottom, 12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    configurationSection
-                    Divider()
-                    databaseSection
-                    Divider()
-                    openSection
-                    Divider()
-                    logsSection
+        ScrollViewReader { proxy in
+            VStack(spacing: 0) {
+                headerSection
+                    .padding(.horizontal, 16)
+                    // horní odsazení přes výšku toolbaru detailu — hlavička by jinak začínala pod ní schovaná
+                    .padding(.top, 64)
+                    .padding(.bottom, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Divider()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        configurationSection.cardStyle()
+                        databaseSection.cardStyle()
+                        openSection.cardStyle()
+                        logsSection
+                            .cardStyle()
+                            .id("detailLogs")
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .onChange(of: model.scrollToLogsSignal) { _, _ in
+                proxy.scrollTo("detailLogs", anchor: .top)
             }
         }
         .onDisappear { model.stopLogTimer() }
     }
 
     private var headerSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 10) {
-                Text(project.id)
-                    .font(.title2.weight(.semibold))
-                Spacer()
-                Button("Otevřít web") { model.openProjectUrl(project) }
-                    .disabled(model.httpPort == nil)
-                if let port = model.httpPort {
-                    Text("http://\(project.host):\(port)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            Text(project.id)
+                .font(.title2.weight(.semibold))
             Text(project.path)
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .textSelection(.enabled)
+            HStack(spacing: 10) {
+                Button { model.openProjectUrl(project) } label: {
+                    Label("Otevřít web", systemImage: "globe")
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(model.httpPort == nil)
+                Button { model.openProjectFolder(project) } label: {
+                    Label("Otevřít složku", systemImage: "folder")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .fixedSize(horizontal: true, vertical: false)
+                Button { model.showLogs() } label: {
+                    Label("Zobrazit logy", systemImage: "doc.text.magnifyingglass")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .fixedSize(horizontal: true, vertical: false)
+                Spacer()
+            }
+            if let port = model.httpPort {
+                Text("http://\(project.host):\(port)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .lineLimit(1)
+            }
         }
     }
 
@@ -94,7 +112,7 @@ struct ProjectDetailView: View {
                     }
                 }
                 .labelsHidden()
-                .frame(width: 220)
+                .frame(width: 220, alignment: .leading)
                 .disabled(model.busy)
                 if !model.installedPhpVersions.contains(project.phpVersion) {
                     Text("Verze není nainstalovaná — po výběru se nainstaluje")
@@ -115,7 +133,7 @@ struct ProjectDetailView: View {
                     }
                 }
                 .labelsHidden()
-                .frame(width: 220)
+                .frame(width: 220, alignment: .leading)
                 .disabled(model.busy)
                 Spacer()
             }
@@ -132,7 +150,7 @@ struct ProjectDetailView: View {
                     }
                 }
                 .labelsHidden()
-                .frame(width: 220)
+                .frame(width: 220, alignment: .leading)
                 .disabled(model.busy)
                 Button("Jiná složka…") { model.chooseDocrootFolder(project: project) }
                     .disabled(model.busy)
@@ -158,7 +176,7 @@ struct ProjectDetailView: View {
                         .disabled(true)
                 }
                 .labelsHidden()
-                .frame(width: 260)
+                .frame(width: 260, alignment: .leading)
                 Spacer()
             }
 
@@ -230,11 +248,6 @@ struct ProjectDetailView: View {
                 .font(.headline)
 
             HStack(spacing: 8) {
-                Button("Otevřít složku projektu") { model.openProjectFolder(project) }
-                Spacer()
-            }
-
-            HStack(spacing: 8) {
                 Text("Editor")
                     .frame(width: 120, alignment: .leading)
                 Picker("Editor", selection: Binding(
@@ -246,7 +259,7 @@ struct ProjectDetailView: View {
                     }
                 }
                 .labelsHidden()
-                .frame(width: 220)
+                .frame(width: 220, alignment: .leading)
                 Button("Otevřít v editoru") { model.openWithApp(model.editorAppName, folderPath: project.path) }
                 Spacer()
             }
@@ -263,7 +276,7 @@ struct ProjectDetailView: View {
                     }
                 }
                 .labelsHidden()
-                .frame(width: 220)
+                .frame(width: 220, alignment: .leading)
                 Button("Otevřít terminál") { model.openWithApp(model.terminalAppName, folderPath: project.path) }
                 Spacer()
             }
@@ -303,5 +316,22 @@ struct ProjectDetailView: View {
                 .font(.caption)
                 .foregroundStyle(.tertiary)
         }
+    }
+}
+
+private extension View {
+    /// Karta sekce detailu: zaoblené rohy + tenký rámeček, vhodná pro světlý i tmavý režim.
+    func cardStyle() -> some View {
+        self
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(nsColor: .controlBackgroundColor))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color(nsColor: .separatorColor).opacity(0.55), lineWidth: 0.75)
+            )
     }
 }

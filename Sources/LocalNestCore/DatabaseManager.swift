@@ -87,6 +87,18 @@ public final class DatabaseManager {
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
     }
 
+    /// Zruší databázi a uživatele projektu (jen při explicitním odebrání projektu).
+    public func dropProjectDatabase(_ project: Project) throws {
+        let client = try paths.mariadbBinary(name: "mariadb", manifest: manifest)
+        let db = project.database.name
+        let user = project.database.user
+        let sql = "DROP DATABASE IF EXISTS `\(db)`; DROP USER IF EXISTS '\(user)'@'localhost'; DROP USER IF EXISTS '\(user)'@'127.0.0.1';"
+        let r = Shell.run(client, ["-S", processes.mariadbSocket, "-u", "root", "-e", sql])
+        guard r.ok else {
+            throw LocalNestError.serviceFailed("Odebrání databáze projektu selhalo: \(r.stderr)")
+        }
+    }
+
     /// Rychlá živost instance přes admin ping.
     public func ping() -> Bool {
         guard let admin = try? paths.mariadbBinary(name: "mariadb-admin", manifest: manifest) else { return false }

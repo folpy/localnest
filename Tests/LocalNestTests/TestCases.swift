@@ -206,6 +206,19 @@ public func runAllTests() -> Int32 {
             check("odstranění použité verze bez --force odmítnuto", removeBlocked)
             try engine.removePhpVersion(.v74, force: true)
             check("odstranění s force smaže strom", !FileManager.default.fileExists(atPath: enginePaths.runtimes + "/php/7.4"))
+            // přidání projektu ze složky + odebrání (nová DB s předponou localnest_)
+            let newProjDir = (tmpBase as NSString).appendingPathComponent("muj-projekt")
+            try FileManager.default.createDirectory(atPath: newProjDir, withIntermediateDirectories: true)
+            try "<?php".write(toFile: (newProjDir as NSString).appendingPathComponent("index.php"), atomically: true, encoding: .utf8)
+            let registered = try engine.registerProject(atPath: newProjDir)
+            check("registerProject přidá projekt s DB localnest_",
+                  registered.id == "muj-projekt" && registered.host == "muj-projekt.localnest" &&
+                  registered.database.name == "localnest_muj_projekt")
+            let again = try engine.registerProject(atPath: newProjDir)
+            check("registerProject je idempotentní", again.id == registered.id)
+            try engine.unregisterProject(projectId: registered.id)
+            check("unregisterProject odebere z registru",
+                  RegistryStore(paths: enginePaths).loadProjects().first { $0.id == registered.id } == nil)
         } catch {
             check("setPhpVersion/shimy/remove", false, "\(error)")
         }

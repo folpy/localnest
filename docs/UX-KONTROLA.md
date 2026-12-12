@@ -9,7 +9,7 @@ Kontrola proběhla **integrovaným ověřovacím režimem přímo v LocalNest**
 (`LOCALNEST_VERIFY=1`, viz `Sources/LocalNest/Verification.swift`) — bez další
 aplikace a bez oprávnění Přístupnost. Režim nastaví okna/stavy/vzhled, pořídí
 snímky skutečných oken aplikace a zapíše strojový report
-(`verification-report.json`: 18/21 kontrol prošlo; 3 neúspěchy jsou limitace
+(`verification-report.json`: 21/24 kontrol prošlo; 3 neúspěchy jsou limitace
 prostředí popsané níže, ne chyby aplikace).
 
 | Bod checklistu (§10.8) | Stav | Důkaz / poznámka |
@@ -42,6 +42,23 @@ cesta projektu kompletní).
   funkčně přes `localnest` CLI a testy).
 - Syntetické klávesové události (Tab) nelze v této session doručit bez
   Accessibility důvěry odesílajícího procesu — viz řádek Klávesnice výše.
+
+### Úpravy po prvním průchodu (na žádost uživatele, 12. 12. 2026)
+
+- Viditelné tlačítko **„Přidat projekt“** v hlavičce (dialog výběru složky;
+  projekt se okamžitě přidá do registru i seznamu a vybere; nová DB vznikne
+  s předponou `localnest_`), **přetažení složky na okno** (zvýrazněný rámeček
+  při přetahování) a návod v prázdném seznamu (`main-empty-list.png`).
+  Programově ověřeno v reportu (registrace + odebrání dočasného projektu).
+- Modernější vzhled: dvouřadá čistá hlavička (tlačítko Přidat projekt má vlastní
+  řádek s názvem aplikace a pilulkami služeb — nic se neořezává ani na minimu),
+  karty řádků projektů se zaoblenými rohy, ikona lupy v hledání, tyrkysová
+  brand barva prominentních tlačítek v obou režimech, detail projektu s velkými
+  tlačítky „Otevřít web“ / „Otevřít složku“ / „Zobrazit logy“ a kartami sekcí.
+  Snímky: `main-dark-default.png`, `detail-bezvatriko-dark.png` (nový běh).
+- **Ikona aplikace**: hnízdo se dvěma vejci na tyrkysovo-modrém přechodu
+  (`Resources/AppIcon-1024.png`, generátor `Scripts/make-icon.swift`,
+  `AppIcon.icns` v balíčku, `CFBundleIconFile` v Info.plist).
 
 ### Soubory v této kontrole
 

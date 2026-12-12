@@ -22,6 +22,7 @@ swiftc -swift-version 5 -parse-as-library \
   Sources/LocalNestCore/*.swift Sources/LocalNest/*.swift
 
 cp Resources/Info.plist "$APP_BUNDLE/Contents/Info.plist"
+cp Resources/AppIcon.icns "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 cp Scripts/manifest.json "$APP_BUNDLE/Contents/Resources/manifest.json"
 cp Scripts/build-php56-mcrypt.sh "$APP_BUNDLE/Contents/Resources/build-php56-mcrypt.sh"
 xattr -cr "$APP_BUNDLE" 2>/dev/null || true

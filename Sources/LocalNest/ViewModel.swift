@@ -48,7 +48,7 @@ final class MainViewModel {
         set { UserDefaults.standard.set(newValue, forKey: "terminalApp") }
     }
 
-    private let engine: LocalNestEngine?
+    let engine: LocalNestEngine?
     private var statusTimer: Timer?
     private var logTimer: Timer?
 
@@ -326,6 +326,33 @@ final class MainViewModel {
         logTimer = nil
     }
 
+    var dropTargeted: Bool = false
+
+    /// Dialog „Přidat projekt“: výběr složky projektu (systémový dialog, žádné psaní cesty).
+    func addProjectViaDialog() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Přidat projekt"
+        panel.message = "Zvolte složku projektu (musí obsahovat web — index.php, wp-config.php, composer.json, artisan nebo config/autoload.php)"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        addProject(at: url)
+    }
+
+    /// Přidání projektu ze složky (dialog i přetažení na okno); po přidání projekt rovnou vybere.
+    func addProject(at url: URL) {
+        var path = url.path
+        var isDirectory: ObjCBool = false
+        if FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), !isDirectory.boolValue {
+            path = (path as NSString).deletingLastPathComponent
+        }
+        runAsync(message: "Přidávám projekt…") { engine in
+            let created = try engine.registerProject(atPath: path)
+            DispatchQueue.main.async { self.selectedProjectId = created.id }
+        }
+    }
+
     func chooseRootFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
@@ -346,6 +373,13 @@ final class MainViewModel {
 
     func enabledExtensionsList(for version: PhpVersion) -> [String] {
         engine?.enabledSharedExtensions(version: version) ?? []
+    }
+
+    /// Signál pro ScrollViewReader v detailu (tlačítko „Zobrazit logy“ scrolluje na sekci logů).
+    var scrollToLogsSignal: Int = 0
+
+    func showLogs() {
+        scrollToLogsSignal += 1
     }
 
     func reloadLog() {

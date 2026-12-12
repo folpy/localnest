@@ -30,6 +30,7 @@ struct SettingsView: View {
             foldersSection
         }
         .formStyle(.grouped)
+        .tint(.nestBrand)
         .onAppear { model.refreshLight() }
         .confirmationDialog(
             "Odebrat PHP \(model.pendingRemoveVersion?.rawValue ?? "")?",

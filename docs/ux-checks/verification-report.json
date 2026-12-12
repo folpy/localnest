@@ -47,6 +47,11 @@
     },
     {
       "detail" : "",
+      "name" : "prázdný seznam ukazuje návod k přidání projektu",
+      "passed" : true
+    },
+    {
+      "detail" : "",
       "name" : "výběr projektu přes stav modelu",
       "passed" : true
     },
@@ -68,6 +73,16 @@
     {
       "detail" : "",
       "name" : "detail projektu vykreslen tmavý i světlý",
+      "passed" : true
+    },
+    {
+      "detail" : "localnestovereniprojekt",
+      "name" : "přidání projektu ze složky do seznamu",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "odebrání projektu ze seznamu",
       "passed" : true
     },
     {
@@ -106,7 +121,7 @@
       "passed" : true
     }
   ],
-  "date" : "2026-12-12T19:32:41Z",
+  "date" : "2026-12-12T20:36:17Z",
   "files" : [
     "main-dark-default.png",
     "main-dark-min.png",
@@ -115,6 +130,7 @@
     "main-stopped.png",
     "main-error.png",
     "main-empty-search.png",
+    "main-empty-list.png",
     "detail-bezvatriko-dark.png",
     "detail-bezvatriko-light.png",
     "settings-dark.png",

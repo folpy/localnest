@@ -249,6 +249,16 @@ enum VerificationRunner {
                "\(model.filteredProjects.count) shod")
         model.searchText = ""
 
+        // prázdný seznam: návod k přidání projektu (jen zobrazení, registr se obnoví)
+        let savedProjects = model.projects
+        model.projects = []
+        await settle(0.4)
+        _ = captureMain(name: "main-empty-list.png") ||
+            renderFallback(MainView(model: model).verificationContent,
+                           size: CGSize(width: 920, height: 612), scheme: .dark, name: "main-empty-list.png")
+        record("prázdný seznam ukazuje návod k přidání projektu", model.projects.isEmpty)
+        model.projects = savedProjects
+
         // MARK: - detail projektu
         model.selectedProjectId = "bezvatriko"
         model.onSelectionChanged()
@@ -275,6 +285,32 @@ enum VerificationRunner {
         }
         NSApp.appearance = NSAppearance(named: .darkAqua)
         record("detail projektu vykreslen tmavý i světlý", true)
+
+        // MARK: - přidání a odebrání projektu (dočasná složka, po kontrole zase uklidit)
+        do {
+            let tmpDir = (NSTemporaryDirectory() as NSString)
+                .appendingPathComponent("LocalNestOvereniProjekt")
+            try? FileManager.default.removeItem(atPath: tmpDir)
+            try FileManager.default.createDirectory(atPath: tmpDir, withIntermediateDirectories: true)
+            try "<?php echo 'x';".write(toFile: (tmpDir as NSString).appendingPathComponent("index.php"),
+                                        atomically: true, encoding: .utf8)
+            if let created = try model.engine?.registerProject(atPath: tmpDir) {
+                model.refresh()
+                record("přidání projektu ze složky do seznamu",
+                       model.projects.contains { $0.id == created.id }, created.id)
+                try model.engine?.unregisterProject(projectId: created.id)
+                model.refresh()
+                record("odebrání projektu ze seznamu",
+                       !model.projects.contains { $0.id == created.id })
+            } else {
+                record("přidání projektu ze složky do seznamu", false, "engine nedostupný")
+            }
+            try? FileManager.default.removeItem(atPath: tmpDir)
+            model.selectedProjectId = "bezvatriko"
+            model.onSelectionChanged()
+        } catch {
+            record("přidání/odebrání projektu", false, "\(error)")
+        }
 
         // MARK: - nastavení (skutečné okno Nastavení)
         NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)

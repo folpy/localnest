@@ -430,9 +430,19 @@ pro iTerm (session agenta) nejprve nešlo automatizovat kliky/klávesy —
 pomocný nástroj Uiprobe (založený jen pro tento účel) byl na pokyn uživatele
 zrušen. Místo něj má aplikace vestavěný režim `LOCALNEST_VERIFY=1`, který sám
 nastaví okna/stavy/vzhled, pořídí snímky vlastních oken a zapíše
-`docs/ux-checks/verification-report.json` (18/21; zbývající FAIL jsou limitace
+`docs/ux-checks/verification-report.json` (21/24; zbývající FAIL jsou limitace
 prostředí: prázdné zachycení okna Nastavení → použité vykreslení jeho sekcí,
 a nedoručitelný syntetický Tab bez Accessibility důvěry). Nález z kontroly:
 hlavička detailu končila pod toolbarou — opraveno pevnou hlavičkou s horním
-odsazením. Rozpis v `docs/UX-KONTROLA.md`. **Fáze 3 je tímto hotová.**
-Další je Fáze 4 (až po schválení uživatelem).
+odsazením. Rozpis v `docs/UX-KONTROLA.md`.
+
+**Úpravy Fáze 3 před schválením (12. 12. 2026):** uživatel zatím Fázi 3
+neschválil a požádal o (1) viditelné tlačítko „Přidat projekt“ v hlavním okně
+(dialog + drag&drop složky na okno + návod v prázdném seznamu; registrace
+okamžitě v registru i seznamu, DB vznikne podle nové předpony `localnest_`),
+(2) modernější vzhled (dvouřadá hlavička, karty řádků i sekcí detailu, velké
+akce „Otevřít web / Otevřít složku / Zobrazit logy“, tyrkysová brand barva,
+zaoblené rohy v obou režimech) a (3) ikonu aplikace (hnízdo s vejci,
+`Resources/AppIcon-1024.png` + `AppIcon.icns`, generátor
+`Scripts/make-icon.swift`). Ověření znovu přes integrovaný režim
+(21/24; limitace viz výše). **Fáze 3 čeká na schválení uživatele; Fáze 4 se nespouští.**

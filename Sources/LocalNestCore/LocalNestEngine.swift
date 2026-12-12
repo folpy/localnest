@@ -92,6 +92,74 @@ public final class LocalNestEngine {
         return projects.sorted { $0.id < $1.id }
     }
 
+    // MARK: - přidání a odebrání projektu (dialog / přetažení v GUI)
+
+    /// Zaregistruje projekt ze zvolené složky (dialog „Přidat projekt“ nebo drag&drop).
+    /// Složka musí být web (marker podle §10.2); už zaregistrovaná složka se jen vrátí.
+    @discardableResult
+    public func registerProject(atPath rawPath: String) throws -> Project {
+        let path = (rawPath as NSString).standardizingPath
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
+            throw LocalNestError.serviceFailed("Složka neexistuje: \(path)")
+        }
+        guard ProjectDiscovery.isWebFolder(path) else {
+            throw LocalNestError.serviceFailed(
+                "Složka \(path) neobsahuje web (chybí index.php, wp-config.php, composer.json, artisan nebo config/autoload.php).")
+        }
+        var projects = try loadAll()
+        if let existing = projects.first(where: { $0.path == path }) {
+            return existing
+        }
+        let folderName = (path as NSString).lastPathComponent
+        let slug = Slug.unique(Slug.make(folderName), taken: Set(projects.map { $0.id }))
+        let dbName = "localnest_" + slug.replacingOccurrences(of: "-", with: "_")
+        let suggested = VersionAdvisor.suggest(path: path).version ?? .v83
+        let project = Project(
+            id: slug, path: path,
+            docroot: ProjectDiscovery.detectDocroot(path: path),
+            framework: ProjectDiscovery.detectFramework(path: path),
+            phpVersion: suggested,
+            host: "\(slug).localnest",
+            database: DatabaseAssignment(instance: "default-11.4", name: dbName, user: dbName))
+        projects.append(project)
+        var secrets = store.loadSecrets()
+        let (_, updatedSecrets) = store.secret(for: slug, in: secrets)
+        secrets = updatedSecrets
+        try store.saveProjects(projects)
+        try store.saveSecrets(secrets)
+        // databázi založit hned, pokud instance běží (jinak vznikne při příštím startu)
+        let mariadbRunning = processes.statusAll(phpVersions: [])
+            .first { $0.name == "mariadb" }?.running ?? false
+        if mariadbRunning {
+            try database.ensureProjectDatabases(projects: [project], secrets: secrets)
+        }
+        try reloadIfRunning(projects: projects)
+        return project
+    }
+
+    /// Odebere projekt z registru (a při běžící MariaDB i jeho databázi/uživatele).
+    /// Soubory projektu na disku se nedotýkají.
+    public func unregisterProject(projectId: String) throws {
+        var projects = try loadAll()
+        guard let index = projects.firstIndex(where: { $0.id == projectId }) else {
+            throw LocalNestError.serviceFailed("Projekt '\(projectId)' nenalezen")
+        }
+        let removed = projects.remove(at: index)
+        try store.saveProjects(projects)
+        var secrets = store.loadSecrets()
+        secrets.removeValue(forKey: projectId)
+        if !secrets.isEmpty || FileManager.default.fileExists(atPath: paths.secretsFile) {
+            try store.saveSecrets(secrets)
+        }
+        let mariadbRunning = processes.statusAll(phpVersions: [])
+            .first { $0.name == "mariadb" }?.running ?? false
+        if mariadbRunning {
+            try database.dropProjectDatabase(removed)
+        }
+        try reloadIfRunning(projects: projects)
+    }
+
     // MARK: - verze PHP (instalace, přiřazení, odstranění)
 
     public func installedPhpVersions() -> [PhpVersion] {

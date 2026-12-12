@@ -1,7 +1,14 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 // Hlavní okno: záhlaví se stavem služeb + seznam projektů (vlevo) + detail (vpravo).
 // Jediné textové pole v celé aplikaci je vyhledávání v seznamu (§10.7 výjimka).
+// Projekt lze přidat tlačítkem (dialog) i přetažením složky na okno.
+
+extension Color {
+    /// Barva aplikace LocalNest (tyrkysová) — prominentní tlačítka a zvýraznění.
+    static let nestBrand = Color(red: 0.05, green: 0.58, blue: 0.52)
+}
 
 struct MainView: View {
     let model: MainViewModel
@@ -17,12 +24,48 @@ struct MainView: View {
                 if let project = model.selectedProject {
                     ProjectDetailView(model: model, project: project)
                 } else {
-                    Text("Vyberte projekt v seznamu vlevo")
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    detailPlaceholder
                 }
             }
         }
+        .tint(.nestBrand)
+        .onDrop(of: [UTType.fileURL], isTargeted: Binding(
+            get: { model.dropTargeted },
+            set: { model.dropTargeted = $0 }
+        )) { providers in
+            handleDrop(providers: providers)
+        }
+        .overlay {
+            if model.dropTargeted {
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.accentColor, lineWidth: 2)
+                    .padding(6)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    private var detailPlaceholder: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "folder")
+                .font(.system(size: 40))
+                .foregroundStyle(.secondary)
+            Text("Vyberte projekt v seznamu vlevo")
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func handleDrop(providers: [NSItemProvider]) -> Bool {
+        var handled = false
+        for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+            handled = true
+            provider.loadObject(ofClass: NSURL.self) { object, _ in
+                guard let url = object as? URL else { return }
+                DispatchQueue.main.async { model.addProject(at: url) }
+            }
+        }
+        return handled
     }
 
     /// Sestava pro integrované ověření (§10.8): stejný obsah bez NavigationSplitView,
@@ -38,46 +81,61 @@ struct MainView: View {
                 if let project = model.selectedProject {
                     ProjectDetailView(model: model, project: project)
                 } else {
-                    Text("Vyberte projekt v seznamu vlevo")
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    detailPlaceholder
                 }
             }
         }
+        .tint(.nestBrand)
+    }
+
+    /// Krátký popisek služby do hlavičky (nesmí se lámat na víc řádků).
+    static func shortServiceName(_ name: String) -> String {
+        if name.hasPrefix("php-fpm-") { return "PHP " + String(name.dropFirst("php-fpm-".count)) }
+        if name == "mariadb" { return "MariaDB" }
+        return name
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Text("LocalNest")
                     .font(.title2.weight(.semibold))
                 ForEach(model.services, id: \.name) { service in
-                    HStack(spacing: 4) {
+                    HStack(spacing: 5) {
                         Circle()
                             .fill(service.running ? Color.green : Color.secondary)
                             .frame(width: 8, height: 8)
-                        Text(service.name)
-                            .font(.caption)
+                        Text(Self.shortServiceName(service.name))
+                            .font(.caption.weight(.medium))
+                            .lineLimit(1)
                         Text(service.running ? "běží" : "stop")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(service.running ? Color.green.opacity(0.15) : Color.secondary.opacity(0.12)))
+                    .fixedSize(horizontal: true, vertical: false)
                 }
                 Spacer()
-                Button("Start") { model.start() }
-                    .disabled(model.busy || model.allRunning)
-                Button("Stop") { model.stop() }
-                    .disabled(model.busy)
-                Button("Restart") { model.restart() }
-                    .disabled(model.busy)
-                Button("Obnovit stav") { model.refresh() }
-                    .disabled(model.busy)
+                Button {
+                    model.addProjectViaDialog()
+                } label: {
+                    Label("Přidat projekt", systemImage: "plus.folder.fill")
+                        .lineLimit(1)
+                }
+                .buttonStyle(.borderedProminent)
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(model.busy)
+                .help("Přidat projekt ze složky (dialog) — nebo složku přetáhněte na okno")
             }
             HStack(spacing: 8) {
                 if model.busy {
                     ProgressView()
                         .controlSize(.small)
                     Text(model.message)
+                        .lineLimit(1)
                 } else if let error = model.errorText {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
@@ -87,31 +145,56 @@ struct MainView: View {
                 } else {
                     Text(model.message)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
                 Spacer()
-                if let port = model.httpPort {
-                    Text("http://127.0.0.1:\(port)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
+                Button("Start") { model.start() }
+                    .buttonStyle(.borderedProminent)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .disabled(model.busy || model.allRunning)
+                Button("Stop") { model.stop() }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .disabled(model.busy)
+                Button("Restart") { model.restart() }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .disabled(model.busy)
+                Button("Obnovit stav") { model.refresh() }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .disabled(model.busy)
             }
             .frame(minHeight: 20)
         }
         .padding(12)
+        .background(Color(nsColor: .controlBackgroundColor).opacity(0.45))
     }
 
     private var sidebar: some View {
         VStack(spacing: 8) {
-            TextField("Hledat projekt", text: Binding(
-                get: { model.searchText },
-                set: { model.searchText = $0 }
-            ))
-            .textFieldStyle(.roundedBorder)
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                TextField("Hledat projekt", text: Binding(
+                    get: { model.searchText },
+                    set: { model.searchText = $0 }
+                ))
+                .textFieldStyle(.plain)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color(nsColor: .controlBackgroundColor))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.75)
+            )
             .padding(.horizontal, 8)
 
-            if model.filteredProjects.isEmpty {
-                Text(model.projects.isEmpty ? "Žádné projekty. Přidejte kořenovou složku v Nastavení." : "Nic neodpovídá hledání.")
+            if model.projects.isEmpty {
+                emptyListGuidance
+            } else if model.filteredProjects.isEmpty {
+                Text("Nic neodpovídá hledání.")
                     .foregroundStyle(.secondary)
                     .padding()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -123,6 +206,8 @@ struct MainView: View {
                     ForEach(model.filteredProjects) { project in
                         projectRow(project)
                             .tag(project.id)
+                            .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
+                            .listRowSeparator(.hidden)
                     }
                 }
                 .listStyle(.sidebar)
@@ -135,8 +220,28 @@ struct MainView: View {
         }
     }
 
+    private var emptyListGuidance: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "folder.badge.plus")
+                .font(.system(size: 36))
+                .foregroundStyle(.secondary)
+            Text("Zatím tu nejsou žádné projekty.")
+                .font(.headline)
+            Text("Přidejte projekt tlačítkem „Přidat projekt“ výše, nebo přetáhněte jeho složku na okno aplikace.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Přidat projekt") { model.addProjectViaDialog() }
+                .disabled(model.busy)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     private func projectRow(_ project: Project) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let isSelected = model.selectedProjectId == project.id
+        return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 Text(project.id)
                     .font(.headline)
@@ -154,7 +259,16 @@ struct MainView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 2)
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Color(nsColor: .controlBackgroundColor))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(isSelected ? Color.nestBrand : Color(nsColor: .separatorColor).opacity(0.55),
+                        lineWidth: isSelected ? 1.5 : 0.75)
+        )
     }
 
     private func dbStatusLabel(_ project: Project) -> some View {
