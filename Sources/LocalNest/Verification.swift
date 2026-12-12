@@ -274,17 +274,29 @@ enum VerificationRunner {
         if captureMain(name: "detail-bezvatriko-dark.png") == false,
            let project = model.selectedProject {
             _ = renderFallback(ProjectDetailView(model: model, project: project).verificationContent,
-                               size: CGSize(width: 760, height: 1100), scheme: .dark, name: "detail-bezvatriko-dark.png")
+                               size: CGSize(width: 760, height: 1500), scheme: .dark, name: "detail-bezvatriko-dark.png")
         }
         NSApp.appearance = NSAppearance(named: .aqua)
         await settle()
         if captureMain(name: "detail-bezvatriko-light.png") == false,
            let project = model.selectedProject {
             _ = renderFallback(ProjectDetailView(model: model, project: project).verificationContent,
-                               size: CGSize(width: 760, height: 1100), scheme: .light, name: "detail-bezvatriko-light.png")
+                               size: CGSize(width: 760, height: 1500), scheme: .light, name: "detail-bezvatriko-light.png")
         }
         NSApp.appearance = NSAppearance(named: .darkAqua)
         record("detail projektu vykreslen tmavý i světlý", true)
+
+        // celý detail včetně sekce Migrace z MAMP a HTTPS přepínačů (skutečný
+        // snímek okna ukazuje jen horní část — obsah pod ohybem se scrolluje)
+        model.selectedProjectId = "bezvatriko"
+        model.onSelectionChanged()
+        await settle(0.8)
+        if let project = model.selectedProject {
+            _ = renderFallback(ProjectDetailView(model: model, project: project).verificationContent,
+                               size: CGSize(width: 760, height: 1500), scheme: .dark, name: "detail-migration-dark.png")
+            record("detail se sekcí Migrace z MAMP a přepínači HTTPS vykreslen",
+                   model.migrationInventory != nil)
+        }
 
         // detail Laravel projektu (sekce Vývojové procesy)
         model.selectedProjectId = "bezvatriko2027"
@@ -295,7 +307,7 @@ enum VerificationRunner {
                model.devPlan.map { $0.name }.joined(separator: ", "))
         _ = captureMain(name: "detail-laravel-dark.png") ||
             renderFallback(ProjectDetailView(model: model, project: model.selectedProject!).verificationContent,
-                           size: CGSize(width: 760, height: 1100), scheme: .dark, name: "detail-laravel-dark.png")
+                           size: CGSize(width: 760, height: 1500), scheme: .dark, name: "detail-laravel-dark.png")
         model.selectedProjectId = "bezvatriko"
         model.onSelectionChanged()
 
@@ -357,6 +369,72 @@ enum VerificationRunner {
             try? FileManager.default.removeItem(atPath: fixtureDir)
         } catch {
             record("vývojové procesy start/stop", false, "\(error)")
+        }
+
+        // MARK: - Fáze 4: inventář migrace, průvodce, HTTPS na dočasném projektu, hosts blok
+        model.selectedProjectId = "bezvatriko"
+        model.onSelectionChanged()
+        await settle(0.8)
+        record("inventář migrace pro bezvatriko (zdrojová DB z konfigurace projektu)",
+               model.migrationInventory?.dbName == "bezvatriko_prod",
+               model.migrationInventory?.dbName ?? "žádný inventář")
+
+        model.loadMigrationSummaries()
+        model.migrationSelection = ["ps16", "4fold"]
+        record("průvodce migrací: souhrny obsahují schválené projekty se zdrojovými DB",
+               model.migrationSummaries.contains { $0.projectId == "ps16" && $0.sourceDbName == "ps16" } &&
+               model.migrationSummaries.contains { $0.projectId == "kaufbauer-ps92" && $0.sourceDbName == "kaufbauer_ps92" } &&
+               model.migrationSummaries.contains { $0.projectId == "bezvatriko" && $0.sourceDbName == "bezvatriko_prod" } &&
+               model.migrationSummaries.contains { $0.projectId == "4fold" && $0.sourceDbName == "4fold" })
+        model.showMigrationWizard = true
+        await settle(1.2)
+        _ = captureMain(name: "migration-wizard-dark.png") ||
+            renderFallback(MigrationWizardView(model: model).verificationContent,
+                           size: CGSize(width: 760, height: 900), scheme: .dark, name: "migration-wizard-dark.png")
+        record("průvodce migrací zobrazen (výběr zaškrtávátky)", model.showMigrationWizard)
+        model.showMigrationWizard = false
+        model.migrationSelection = []
+        await settle(0.4)
+
+        // HTTPS: certifikát + config + vypnutí na dočasném projektu (registr zase uklidíme)
+        do {
+            let httpsDir = (NSTemporaryDirectory() as NSString)
+                .appendingPathComponent("LocalNestHttpsFixture")
+            try? FileManager.default.removeItem(atPath: httpsDir)
+            try FileManager.default.createDirectory(atPath: httpsDir, withIntermediateDirectories: true)
+            try "<?php echo 'ok';".write(toFile: (httpsDir as NSString).appendingPathComponent("index.php"),
+                                         atomically: true, encoding: .utf8)
+            if let engine = model.engine {
+                let created = try engine.registerProject(atPath: httpsDir)
+                _ = try engine.setHttpsEnabled(projectId: created.id, enabled: true)
+                let confPath = engine.paths.run + "/sites/\(created.id).conf"
+                let conf = (try? String(contentsOfFile: confPath, encoding: .utf8)) ?? ""
+                record("HTTPS zapnutí vygeneruje certifikát a ssl+redirect config",
+                       conf.contains("listen 127.0.0.1:8443 ssl;") &&
+                       conf.contains("return 301 https://\(created.id).localnest:8443$request_uri;") &&
+                       FileManager.default.fileExists(atPath: engine.paths.certs + "/\(created.id).crt"),
+                       created.id)
+                _ = try engine.setHttpsEnabled(projectId: created.id, enabled: false)
+                try engine.unregisterProject(projectId: created.id)
+                model.refresh()
+                model.selectedProjectId = "bezvatriko"
+                model.onSelectionChanged()
+            } else {
+                record("HTTPS ověření (engine nedostupný)", false)
+            }
+            try? FileManager.default.removeItem(atPath: httpsDir)
+        } catch {
+            record("HTTPS zapnutí/vypnutí na dočasném projektu", false, "\(error)")
+        }
+
+        do {
+            let content = try model.engine?.hostsFileContent() ?? ""
+            record("připravený obsah /etc/hosts obsahuje spravovaný blok LocalNest",
+                   content.contains(HostsBlock.beginMarker) &&
+                   content.contains("127.0.0.1 bezvatriko.localnest") &&
+                   content.contains("127.0.0.1 ps16.localnest"))
+        } catch {
+            record("připravený obsah /etc/hosts", false, "\(error)")
         }
 
         // MARK: - nastavení (skutečné okno Nastavení)

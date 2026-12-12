@@ -31,6 +31,15 @@ Použití:
   localnest restart [--json]
   localnest site list [--json]
   localnest site set-php <projekt> <verze> [--yes] [--json]
+  localnest site set-https <projekt> on|off [--json]
+  localnest site set-https-redirect <projekt> on|off [--json]
+  localnest db info <projekt> [--json]
+  localnest migrate inventory [<projekt>] [--json]
+  localnest migrate export <projekt> [--json]
+  localnest migrate import <projekt> <soubor.sql[.gz]> [--json]
+  localnest hosts status [--json]
+  localnest hosts install [--json]
+  localnest hosts remove [--json]
   localnest php versions [--installed] [--json]
   localnest php install <verze> [--json]
   localnest php remove <verze> [--yes] [--json]
@@ -183,8 +192,30 @@ do {
             if json { printJSON(out) } else { print("\(project.id): PHP \(project.phpVersion.rawValue)") }
             break
         }
+        if positional.count >= 2 && (positional[1] == "set-https" || positional[1] == "set-https-redirect") {
+            guard positional.count >= 4, ["on", "off"].contains(positional[3]) else {
+                printError("Použití: localnest site \(positional[1]) <projekt> on|off [--json]", json: json)
+                exit(2)
+            }
+            let projectId = positional[2]
+            let on = positional[3] == "on"
+            let project: Project
+            if positional[1] == "set-https" {
+                project = try engine.setHttpsEnabled(projectId: projectId, enabled: on)
+            } else {
+                project = try engine.setHttpsRedirect(projectId: projectId, redirect: on)
+            }
+            struct HttpsOutput: Codable {
+                var id: String; var httpsEnabled: Bool; var httpsRedirect: Bool; var host: String
+            }
+            let out = HttpsOutput(id: project.id, httpsEnabled: project.httpsEnabled,
+                                  httpsRedirect: project.httpsRedirect, host: project.host)
+            if json { printJSON(out) }
+            else { print("\(project.id): HTTPS \(project.httpsEnabled ? "zapnuto" : "vypnuto"), redirect \(project.httpsRedirect ? "zapnut" : "vypnut")") }
+            break
+        }
         guard positional.count >= 2 && positional[1] == "list" else {
-            printError("Podporováno je `localnest site list` a `localnest site set-php <projekt> <verze>`", json: json)
+            printError("Podporováno je `localnest site list`, `set-php`, `set-https`, `set-https-redirect`", json: json)
             exit(2)
         }
         let projects = try engine.loadAll(extraRoots: fixtureRoots())
@@ -192,6 +223,7 @@ do {
             var id: String; var path: String; var host: String
             var phpVersion: String; var framework: String; var docroot: String
             var database: String; var databaseUser: String; var databaseInstance: String
+            var httpsEnabled: Bool; var httpsRedirect: Bool
             var suggestedPhpVersion: String?
             var suggestionReason: String
         }
@@ -201,6 +233,7 @@ do {
                     framework: project.framework.rawValue, docroot: project.docroot,
                     database: project.database.name, databaseUser: project.database.user,
                     databaseInstance: project.database.instance,
+                    httpsEnabled: project.httpsEnabled, httpsRedirect: project.httpsRedirect,
                     suggestedPhpVersion: suggestion.version?.rawValue,
                     suggestionReason: suggestion.reason)
         }
@@ -366,6 +399,120 @@ do {
                     print("\(row.project) \(row.name): \(row.running ? "BĚŽÍ (PID \(row.pid ?? 0))" : "STOP")")
                 }
             }
+        }
+
+    case "db":
+        guard positional.count >= 3 && positional[1] == "info" else {
+            printError("Použití: localnest db info <projekt> [--json]", json: json)
+            exit(2)
+        }
+        let info = try engine.projectDbInfo(projectId: positional[2], extraRoots: fixtureRoots())
+        if json {
+            printJSON(info)
+        } else {
+            print("Host: \(info.host)")
+            print("Port: \(info.port)")
+            print("Socket: \(info.socket)")
+            print("Databáze: \(info.database)")
+            print("Uživatel: \(info.user)")
+            print("Heslo: \(info.password)")
+        }
+
+    case "migrate":
+        guard positional.count >= 2, ["inventory", "export", "import"].contains(positional[1]) else {
+            printError("Použití: localnest migrate inventory [<projekt>] | export <projekt> | import <projekt> <soubor> [--json]", json: json)
+            exit(2)
+        }
+        switch positional[1] {
+        case "inventory":
+            let summaries = try engine.migrationSummaries()
+            let rows: [MigrationProjectSummary]
+            if positional.count >= 3 {
+                guard let one = summaries.first(where: { $0.projectId == positional[2] }) else {
+                    printError("Projekt '\(positional[2])' nenalezen", json: json)
+                    exit(1)
+                }
+                rows = [one]
+            } else {
+                rows = summaries
+            }
+            if json {
+                printJSON(rows)
+            } else {
+                for r in rows {
+                    if let name = r.sourceDbName, let user = r.sourceDbUser {
+                        let dumpText = r.dumpSizeBytes.map { "dump \($0 / 1024 / 1024) MB" } ?? "dump zatím není"
+                        let tablesText = r.targetTables.map { "cíl: \($0) tabulek" } ?? "cíl: ?"
+                        print("\(r.projectId): zdroj \(user)@\(r.sourceDbHost ?? "?")/\(name) → cíl \(r.targetDatabase) (\(tablesText), \(dumpText))")
+                    } else {
+                        print("\(r.projectId): inventář se nepodařil — \(r.inventoryError ?? "chybí údaje")")
+                    }
+                }
+            }
+        case "export":
+            guard positional.count >= 3 else {
+                printError("Použití: localnest migrate export <projekt>", json: json)
+                exit(2)
+            }
+            let projectId = positional[2]
+            let dumpPath = try engine.exportMigrationDump(projectId: projectId)
+            let size = (try? FileManager.default.attributesOfItem(atPath: dumpPath)[.size] as? NSNumber)?.int64Value ?? 0
+            struct ExportOutput: Codable { var project: String; var dump: String; var sizeBytes: Int64 }
+            if json { printJSON(ExportOutput(project: projectId, dump: dumpPath, sizeBytes: size)) }
+            else { print("\(projectId): dump exportován do \(dumpPath) (\(size / 1024 / 1024) MB)") }
+        default: // import
+            guard positional.count >= 4 else {
+                printError("Použití: localnest migrate import <projekt> <soubor.sql[.gz]>", json: json)
+                exit(2)
+            }
+            let projectId = positional[2]
+            try engine.importMigrationDump(projectId: projectId, dumpPath: positional[3])
+            let after = try engine.migrationSummaries().first { $0.projectId == projectId }
+            struct ImportOutput: Codable { var project: String; var dump: String; var imported: Bool; var targetTables: Int? }
+            if json {
+                printJSON(ImportOutput(project: projectId, dump: positional[3], imported: true, targetTables: after?.targetTables))
+            } else {
+                print("\(projectId): importováno, cílová DB má \(after?.targetTables ?? 0) tabulek")
+            }
+        }
+
+    case "hosts":
+        guard positional.count >= 2, ["status", "install", "remove"].contains(positional[1]) else {
+            printError("Použití: localnest hosts status|install|remove [--json]", json: json)
+            exit(2)
+        }
+        func adminCopy(tempPath: String) -> Int32 {
+            let quoted = tempPath.replacingOccurrences(of: "'", with: "'\\''")
+            let script = "do shell script \"cp '\(quoted)' /etc/hosts\" with administrator privileges"
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            process.arguments = ["-e", script]
+            do { try process.run() } catch { return 1 }
+            process.waitUntilExit()
+            guard process.terminationReason == .exit else { return 1 }
+            return process.terminationStatus
+        }
+        switch positional[1] {
+        case "status":
+            let installed = engine.hostsBlockInstalled()
+            struct HostsStatus: Codable { var blockInstalled: Bool; var marker: String }
+            if json { printJSON(HostsStatus(blockInstalled: installed, marker: HostsBlock.beginMarker)) }
+            else { print(installed ? "Blok LocalNest je v /etc/hosts zapsaný" : "Blok LocalNest v /etc/hosts není (adresy fungují přes 127.0.0.1 s portem)") }
+        case "install", "remove":
+            let content = positional[1] == "install"
+                ? try engine.hostsFileContent() : try engine.hostsRemovalContent()
+            let backup = try engine.backupHostsFile()
+            let temp = try engine.writeHostsTemp(content: content)
+            let code = adminCopy(tempPath: temp)
+            if code != 0 {
+                printError("Zápis do /etc/hosts se nezdařil (exit \(code)). Záloha předchozího obsahu: \(backup)", json: json)
+                exit(1)
+            }
+            struct HostsOutput: Codable { var action: String; var backup: String }
+            if json { printJSON(HostsOutput(action: positional[1], backup: backup)) }
+            else { print("Hotovo. Záloha předchozího /etc/hosts: \(backup)") }
+        default:
+            break
         }
 
     case "logs":

@@ -210,7 +210,7 @@ public final class LocalNestEngine {
     }
 
     /// Přegeneruje configy a pokud stack běží, nastartuje chybějící FPM pool a udělá reload Nginxu.
-    private func reloadIfRunning(projects: [Project]) throws {
+    func reloadIfRunning(projects: [Project]) throws {
         guard nginxRunning() else { return }
         try regenerateConfigs(projects: projects)
         for version in installedPhpVersions() where !fpmRunning(version) {
@@ -545,7 +545,7 @@ public final class LocalNestEngine {
     }
 
     @discardableResult
-    private func mutateProject(projectId: String, extraRoots: [String],
+    func mutateProject(projectId: String, extraRoots: [String] = [],
                                apply: (inout Project) -> Void) throws -> Project {
         var projects = try loadAll(extraRoots: extraRoots)
         guard let index = projects.firstIndex(where: { $0.id == projectId }) else {

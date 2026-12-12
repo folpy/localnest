@@ -29,6 +29,12 @@ struct MainView: View {
             }
         }
         .tint(.nestBrand)
+        .sheet(isPresented: Binding(
+            get: { model.showMigrationWizard },
+            set: { model.showMigrationWizard = $0 }
+        )) {
+            MigrationWizardView(model: model)
+        }
         .onDrop(of: [UTType.fileURL], isTargeted: Binding(
             get: { model.dropTargeted },
             set: { model.dropTargeted = $0 }
@@ -119,6 +125,14 @@ struct MainView: View {
                     .fixedSize(horizontal: true, vertical: false)
                 }
                 Spacer()
+                Button("Migrace z MAMP…") {
+                    model.loadMigrationSummaries()
+                    model.showMigrationWizard = true
+                }
+                .buttonStyle(.bordered)
+                .fixedSize(horizontal: true, vertical: false)
+                .disabled(model.busy)
+                .help("Průvodce migrací databází z MAMP (výběr projektů, export, import)")
                 Button {
                     model.addProjectViaDialog()
                 } label: {

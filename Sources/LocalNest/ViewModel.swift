@@ -33,6 +33,12 @@ final class MainViewModel {
     var dataLocationPendingRestart: Bool = false
 
     // detail projektu
+    var migrationInventory: MigrationInventoryDisplay?
+    var migrationInventoryError: String?
+    var hostsBlockInstalled: Bool = false
+    var showMigrationWizard: Bool = false
+    var migrationSummaries: [MigrationProjectSummary] = []
+    var migrationSelection: Set<String> = []
     var devPlan: [DevProcessSpec] = []
     var devStates: [DevProcessState] = []
     var logKind: String = "access"
@@ -132,6 +138,7 @@ final class MainViewModel {
         self.mariadbPort = status.mariadbPort
         self.installedPhpVersions = engine.installedPhpVersions()
         self.settings = engine.store.loadSettings()
+        self.hostsBlockInstalled = engine.hostsBlockInstalled()
         let mariadbIsRunning = status.services.first { $0.name == "mariadb" }?.running ?? false
         self.databasesExisting = mariadbIsRunning ? engine.database.existingDatabases() : []
         self.dataLocationPendingRestart = customDataLocation() != nil &&
@@ -174,6 +181,136 @@ final class MainViewModel {
         guard let projectId = selectedProjectId else { return }
         runAsync(message: "Zastavuji vývojové procesy…") { engine in
             _ = try engine.devStop(projectId: projectId)
+        }
+    }
+
+    // MARK: - Fáze 4: migrace z MAMP, HTTPS, hosts
+
+    func loadMigrationInventory() {
+        guard let engine, let projectId = selectedProjectId else {
+            migrationInventory = nil
+            migrationInventoryError = nil
+            return
+        }
+        do {
+            migrationInventory = try engine.migrationInventory(projectId: projectId)
+            migrationInventoryError = nil
+        } catch {
+            migrationInventory = nil
+            migrationInventoryError = "\(error)"
+        }
+    }
+
+    func exportMigrationDump() {
+        guard let projectId = selectedProjectId else { return }
+        runAsync(message: "Exportuji databázi z MAMP…") { engine in
+            _ = try engine.exportMigrationDump(projectId: projectId)
+        }
+    }
+
+    func importMigrationDumpViaDialog() {
+        guard selectedProjectId != nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Importovat"
+        panel.message = "Zvolte dump (.sql nebo .sql.gz) — naimportuje se do databáze vybraného projektu"
+        guard panel.runModal() == .OK, let url = panel.url, let projectId = selectedProjectId else { return }
+        runAsync(message: "Importuji dump do databáze projektu…") { engine in
+            try engine.importMigrationDump(projectId: projectId, dumpPath: url.path)
+        }
+    }
+
+    func setHttpsEnabled(_ on: Bool) {
+        guard let projectId = selectedProjectId else { return }
+        runAsync(message: on ? "Zapínám HTTPS…" : "Vypínám HTTPS…") { engine in
+            _ = try engine.setHttpsEnabled(projectId: projectId, enabled: on)
+        }
+    }
+
+    func setHttpsRedirect(_ on: Bool) {
+        guard let projectId = selectedProjectId else { return }
+        runAsync(message: "Nastavuji přesměrování HTTP→HTTPS…") { engine in
+            _ = try engine.setHttpsRedirect(projectId: projectId, redirect: on)
+        }
+    }
+
+    func setHttpsPort(_ port: Int) {
+        runAsync(message: "Nastavuji port HTTPS…") { engine in
+            try engine.setHttpsPort(port)
+        }
+    }
+
+    func loadMigrationSummaries() {
+        guard let engine else { return }
+        migrationSummaries = (try? engine.migrationSummaries()) ?? []
+    }
+
+    func exportSelectedMigrations() {
+        let ids = migrationSelection.sorted()
+        guard !ids.isEmpty else { return }
+        runAsync(message: "Exportuji vybrané databáze z MAMP…") { engine in
+            var errors: [String] = []
+            for id in ids {
+                do { _ = try engine.exportMigrationDump(projectId: id) }
+                catch { errors.append("\(id): \(error)") }
+            }
+            if !errors.isEmpty {
+                throw LocalNestError.serviceFailed(errors.joined(separator: " | "))
+            }
+        }
+    }
+
+    func importExportedMigrations() {
+        let ids = migrationSelection.sorted()
+        guard !ids.isEmpty else { return }
+        runAsync(message: "Importuji exportované dumpy…") { engine in
+            var errors: [String] = []
+            var importedAny = false
+            for id in ids {
+                let dump = engine.migrationDumpPath(projectId: id)
+                guard FileManager.default.fileExists(atPath: dump) else { continue }
+                do {
+                    try engine.importMigrationDump(projectId: id, dumpPath: dump)
+                    importedAny = true
+                } catch { errors.append("\(id): \(error)") }
+            }
+            if errors.isEmpty && !importedAny {
+                throw LocalNestError.serviceFailed("Žádný vybraný projekt nemá exportovaný dump — nejdřív použijte „Exportovat vybrané z MAMP“.")
+            }
+            if !errors.isEmpty {
+                throw LocalNestError.serviceFailed(errors.joined(separator: " | "))
+            }
+        }
+    }
+
+    /// Privilegovaný zápis do /etc/hosts přes systémový admin prompt (záloha vznikne v jádru).
+    private func privilegedHostsWrite(engine: LocalNestEngine, install: Bool) throws {
+        let content = install ? try engine.hostsFileContent() : try engine.hostsRemovalContent()
+        _ = try engine.backupHostsFile()
+        let temp = try engine.writeHostsTemp(content: content)
+        let quoted = temp.replacingOccurrences(of: "'", with: "'\\''")
+        let script = "do shell script \"cp '\(quoted)' /etc/hosts\" with administrator privileges"
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+        process.arguments = ["-e", script]
+        try process.run()
+        process.waitUntilExit()
+        guard process.terminationReason == .exit, process.terminationStatus == 0 else {
+            throw LocalNestError.serviceFailed("Zápis do /etc/hosts byl zrušen nebo selhal. Předchozí obsah zůstává (záloha je v datové složce aplikace).")
+        }
+    }
+
+    func installHostsBlock() {
+        runAsync(message: "Zapisuji domény do /etc/hosts (potvrďte heslo správce)…") { engine in
+            try self.privilegedHostsWrite(engine: engine, install: true)
+        }
+    }
+
+    func removeHostsBlock() {
+        runAsync(message: "Odebírám domény LocalNest z /etc/hosts (potvrďte heslo správce)…") { engine in
+            try self.privilegedHostsWrite(engine: engine, install: false)
         }
     }
 
@@ -345,6 +482,7 @@ final class MainViewModel {
         guard let engine, let projectId = selectedProjectId,
               let project = projects.first(where: { $0.id == projectId }) else { return }
         detailDbInfo = try? engine.projectDbInfo(projectId: project.id, extraRoots: fixtureRoots())
+        loadMigrationInventory()
         loadDevStatus()
         reloadLog()
         logTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in

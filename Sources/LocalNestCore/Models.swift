@@ -101,12 +101,30 @@ public struct Project: Codable, Equatable, Identifiable {
     public var phpVersion: PhpVersion
     public var host: String          // např. "bezvatriko.localnest"
     public var database: DatabaseAssignment
+    public var httpsEnabled: Bool
+    public var httpsRedirect: Bool
 
     public init(id: String, path: String, docroot: String, framework: FrameworkType,
-                phpVersion: PhpVersion, host: String, database: DatabaseAssignment) {
+                phpVersion: PhpVersion, host: String, database: DatabaseAssignment,
+                httpsEnabled: Bool = false, httpsRedirect: Bool = true) {
         self.id = id; self.path = path; self.docroot = docroot
         self.framework = framework; self.phpVersion = phpVersion
         self.host = host; self.database = database
+        self.httpsEnabled = httpsEnabled; self.httpsRedirect = httpsRedirect
+    }
+
+    /// Toleruje registr z předchozích fází (bez polí httpsEnabled/httpsRedirect).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        path = try c.decode(String.self, forKey: .path)
+        docroot = try c.decode(String.self, forKey: .docroot)
+        framework = try c.decode(FrameworkType.self, forKey: .framework)
+        phpVersion = try c.decode(PhpVersion.self, forKey: .phpVersion)
+        host = try c.decode(String.self, forKey: .host)
+        database = try c.decode(DatabaseAssignment.self, forKey: .database)
+        httpsEnabled = try c.decodeIfPresent(Bool.self, forKey: .httpsEnabled) ?? false
+        httpsRedirect = try c.decodeIfPresent(Bool.self, forKey: .httpsRedirect) ?? true
     }
 
     public var docrootPath: String {

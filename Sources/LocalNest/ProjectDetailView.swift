@@ -15,6 +15,7 @@ struct ProjectDetailView: View {
             headerSection
             configurationSection.cardStyle()
             databaseSection.cardStyle()
+            migrationSection.cardStyle()
             openSection.cardStyle()
             if project.framework == .laravel {
                 devSection.cardStyle()
@@ -41,6 +42,7 @@ struct ProjectDetailView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         configurationSection.cardStyle()
                         databaseSection.cardStyle()
+                        migrationSection.cardStyle()
                         openSection.cardStyle()
                         if project.framework == .laravel {
                             devSection.cardStyle()
@@ -162,6 +164,40 @@ struct ProjectDetailView: View {
                     .disabled(model.busy)
                 Spacer()
             }
+
+            HStack {
+                Text("HTTPS")
+                    .frame(width: 120, alignment: .leading)
+                Toggle("HTTPS", isOn: Binding(
+                    get: { project.httpsEnabled },
+                    set: { model.setHttpsEnabled($0) }
+                ))
+                .labelsHidden()
+                .disabled(model.busy)
+                Text(project.httpsEnabled ? "zapnuto" : "vypnuto")
+                    .foregroundStyle(.secondary)
+                if project.httpsEnabled {
+                    Text("https://\(project.host):\(model.settings.httpsPort ?? 8443)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+            }
+
+            HStack {
+                Text("Přesměrování")
+                    .frame(width: 120, alignment: .leading)
+                Toggle("Přesměrovat HTTP na HTTPS", isOn: Binding(
+                    get: { project.httpsRedirect },
+                    set: { model.setHttpsRedirect($0) }
+                ))
+                .labelsHidden()
+                .disabled(model.busy || !project.httpsEnabled)
+                Text("HTTP → HTTPS")
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
         }
     }
 
@@ -245,6 +281,54 @@ struct ProjectDetailView: View {
             Spacer()
             Button("Kopírovat") { model.copyToClipboard(value) }
                 .buttonStyle(.borderless)
+        }
+    }
+
+    /// Migrace databáze z MAMP: inventář ze zdrojového konfigu projektu, export/import dumpu.
+    /// Aplikace konfigurační soubory projektů needituje (§9 Fáze 4) — jen ukáže, co zkontrolovat.
+    private var migrationSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Migrace z MAMP")
+                .font(.headline)
+
+            if let inv = model.migrationInventory {
+                migrationRow("Zdrojová databáze", "\(inv.dbUser)@\(inv.dbHost)/\(inv.dbName)")
+                migrationRow("Konfigurace projektu", inv.configFile)
+                migrationRow("Cílová databáze", project.database.name)
+                Text("Po importu zkontrolujte údaje v konfiguračním souboru projektu a případně je nastavte podle sekce Databáze výše — aplikace soubory projektů sama needituje. Export z MAMP probíhá jen čtením, MAMP se přitom nezastavuje.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Button("Exportovat databázi z MAMP") { model.exportMigrationDump() }
+                        .disabled(model.busy)
+                    Button("Importovat dump…") { model.importMigrationDumpViaDialog() }
+                        .disabled(model.busy)
+                    Spacer()
+                }
+            } else if let error = model.migrationInventoryError {
+                Text(error)
+                    .foregroundStyle(.orange)
+                Text("Údaje k databázi se nepodařilo přečíst z konfigurace projektu (hledá se settings.inc.php / parameters.php / wp-config.php / .env).")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Načítám inventář migrace…")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func migrationRow(_ label: String, _ value: String) -> some View {
+        HStack(spacing: 8) {
+            Text(label)
+                .frame(width: 150, alignment: .leading)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.system(.body, design: .monospaced))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
+            Spacer()
         }
     }
 

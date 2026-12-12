@@ -44,6 +44,9 @@ public enum ConfigGenerator {
         http {
             access_log \(q(paths.logs + "/nginx-access.log"));
             client_max_body_size 256M;
+            gzip on;
+            gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+            gzip_min_length 1024;
             client_body_temp_path \(q(paths.run + "/client_body"));
             proxy_temp_path \(q(paths.run + "/proxy"));
             fastcgi_temp_path \(q(paths.run + "/fastcgi"));
@@ -54,37 +57,125 @@ public enum ConfigGenerator {
         """
     }
 
+    /// Generace PrestaShopu z instalace (16 bez src/Core/Version.php a app/AppKernel.php, jinak 17+).
+    public static func prestashopGeneration(path: String) -> Int {
+        let fm = FileManager.default
+        let versionFile = (path as NSString).appendingPathComponent("src/Core/Version.php")
+        if let text = try? String(contentsOfFile: versionFile, encoding: .utf8),
+           let range = text.range(of: "const VERSION = '([0-9.]+)'", options: .regularExpression) {
+            let version = String(text[range]).components(separatedBy: "'")[1]
+            let parts = version.split(separator: ".").compactMap { Int($0) }
+            if parts.count >= 2, parts[0] == 1, parts[1] <= 6 { return 16 }
+            return 17
+        }
+        if fm.fileExists(atPath: (path as NSString).appendingPathComponent("app/AppKernel.php")) {
+            return 17
+        }
+        return 16
+    }
+
     public static func siteConfig(project: Project, httpPort: Int, fpmSocket: String,
-                                  paths: AppPaths, isDefault: Bool = false) -> String {
+                                  paths: AppPaths, isDefault: Bool = false,
+                                  httpsEnabled: Bool = false, httpsRedirect: Bool = true,
+                                  httpsPort: Int = 8443, certPath: String = "", keyPath: String = "") -> String {
         let defaultFlag = isDefault ? " default_server" : ""
         let root = project.docrootPath
         let serverNames = isDefault ? "\(project.host) localhost" : project.host
-        return """
-        server {
-            listen 127.0.0.1:\(httpPort)\(defaultFlag);
-            server_name \(serverNames);
-            root \(q(root));
-            index index.php;
-            access_log \(q(paths.logs + "/\(project.id).access.log"));
-            error_log \(q(paths.logs + "/\(project.id).error.log"));
-            client_max_body_size 256M;
+        let frontController = project.framework == .laravel ? "/index.php?$query_string" : "/index.php?$args"
 
-            location / {
-                try_files $uri $uri/ /index.php?$args;
+        // Zákazy přímého PHP v upload cestách musí stát PŘED obecným
+        // `location ~ \.php$` — nginx u regex lokací vybírá první shodu.
+        var denyLines: [String] = []
+        switch project.framework {
+        case .wordpress:
+            denyLines += ["    location ~* ^/wp-content/uploads/.*\\.php$ {",
+                          "        return 404;",
+                          "    }"]
+        case .prestashop:
+            denyLines += ["    location ~* ^/(img|upload)/.*\\.php$ {",
+                          "        return 404;",
+                          "    }"]
+            if prestashopGeneration(path: project.path) >= 17 {
+                denyLines += ["    location ~* ^/var/cache/.*\\.php$ {",
+                              "        return 404;",
+                              "    }"]
             }
-
-            location ~ \\.php$ {
-                include \(q(paths.run + "/fastcgi_params"));
-                fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-                fastcgi_pass "unix:\(fpmSocket)";
-                fastcgi_read_timeout 300;
-            }
-
-            location ~ /\\.(git|svn) {
-                return 404;
-            }
+        default:
+            break
         }
-        """
+
+        var locationLines: [String] = [
+            "    root \(q(root));",
+            "    index index.php;",
+            "    access_log \(q(paths.logs + "/\(project.id).access.log"));",
+            "    error_log \(q(paths.logs + "/\(project.id).error.log"));",
+            "    client_max_body_size 256M;",
+            "",
+            "    location ~ /\\.(git|svn|env) {",
+            "        return 404;",
+            "    }",
+        ]
+        if !denyLines.isEmpty {
+            locationLines.append("")
+            locationLines += denyLines
+        }
+        locationLines += [
+            "",
+            "    location ~ \\.php$ {",
+            "        include \(q(paths.run + "/fastcgi_params"));",
+            "        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;",
+            "        fastcgi_pass \"unix:\(fpmSocket)\";",
+            "        fastcgi_read_timeout 300;",
+            "    }",
+            "",
+            "    location ~* \\.(css|js|mjs|png|jpe?g|gif|svg|ico|woff2?|ttf|eot)$ {",
+            "        expires 1h;",
+            "        add_header Cache-Control \"public\";",
+            "        try_files $uri =404;",
+            "    }",
+            "",
+            "    location / {",
+            "        try_files $uri $uri/ \(frontController);",
+            "    }",
+        ]
+        // Volitelný projektový include (§10.4) — úniková cesta mimo GUI.
+        let extraInclude = (project.path as NSString).appendingPathComponent(".localnest/nginx.conf")
+        if FileManager.default.fileExists(atPath: extraInclude) {
+            locationLines += ["", "    include \(q(extraInclude));"]
+        }
+        let locations = locationLines.joined(separator: "\n")
+
+        let httpBlock: String
+        if httpsEnabled && httpsRedirect {
+            httpBlock = [
+                "server {",
+                "    listen 127.0.0.1:\(httpPort)\(defaultFlag);",
+                "    server_name \(serverNames);",
+                "    return 301 https://\(project.host):\(httpsPort)$request_uri;",
+                "}",
+            ].joined(separator: "\n")
+        } else {
+            httpBlock = [
+                "server {",
+                "    listen 127.0.0.1:\(httpPort)\(defaultFlag);",
+                "    server_name \(serverNames);",
+                locations,
+                "}",
+            ].joined(separator: "\n")
+        }
+        guard httpsEnabled else { return httpBlock }
+
+        let httpsBlock = [
+            "server {",
+            "    listen 127.0.0.1:\(httpsPort) ssl;",
+            "    server_name \(serverNames);",
+            "    ssl_certificate \(q(certPath));",
+            "    ssl_certificate_key \(q(keyPath));",
+            "    ssl_protocols TLSv1.2 TLSv1.3;",
+            locations,
+            "}",
+        ].joined(separator: "\n")
+        return httpBlock + "\n\n" + httpsBlock
     }
 
     public static func fpmConfig(paths: AppPaths, version: PhpVersion, mode: FpmMode) -> String {
@@ -208,7 +299,12 @@ public enum ConfigGenerator {
         for project in sorted {
             let socket = fpmSocket(paths: paths, version: project.phpVersion)
             let conf = siteConfig(project: project, httpPort: httpPort, fpmSocket: socket,
-                                  paths: paths, isDefault: project.id == defaultId)
+                                  paths: paths, isDefault: project.id == defaultId,
+                                  httpsEnabled: project.httpsEnabled,
+                                  httpsRedirect: project.httpsRedirect,
+                                  httpsPort: settings.httpsPort ?? 8443,
+                                  certPath: paths.certs + "/\(project.id).crt",
+                                  keyPath: paths.certs + "/\(project.id).key")
             try write(conf + "\n", "run/sites/\(project.id).conf")
         }
         for version in phpVersions {

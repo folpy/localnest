@@ -72,3 +72,34 @@ cesta projektu kompletní).
 
 Opakování kontroly: `LOCALNEST_VERIFY=1 LOCALNEST_VERIFY_OUT=$PWD/docs/ux-checks ./build/LocalNest.app/Contents/MacOS/LocalNest`
 (přímé spuštění binárky; aplikace se po dokončení sama ukončí).
+
+## Fáze 4 — průvodce migrací, HTTPS, hosts (12. 12. 2026)
+
+Kontrola opět integrovaným ověřovacím režimem (`verification-report.json`:
+30/34 — nové kontroly Fáze 4 procházejí; 4 FAIL jsou stejné limitace
+prostředí jako ve Fázi 3: prázdné zachycení skutečného okna Nastavení,
+zachycení sheetu průvodce přes okno (použito vykreslení obsahu), syntetický Tab).
+
+| Oblast | Stav | Důkaz / poznámka |
+|---|---|---|
+| Průvodce migrací (výběr projektů) | ✓ | `migration-wizard-dark.png` — zaškrtávátka, zdroj → cíl, velikost dumpu, počet tabulek v cíli, vybrané 2 projekty; funkčně ověřeno i naostro exportem+importem 4 projektů (počty tabulek zdroj = cíl) |
+| Detail: sekce Migrace z MAMP | ✓ | `detail-migration-dark.png` — zdrojová DB z konfigu projektu, konfigurační soubor, cílová DB, tlačítka Exportovat/Importovat; inventář pro bezvatriko ověřen programově (`bezvatriko_prod`) |
+| Detail: přepínače HTTPS | ✓ | `detail-bezvatriko-dark.png` (skutečné okno) — HTTPS vypnuto, Přesměrování zaškrtnuté a disabled; zapnutí/vypnutí ověřeno na dočasném projektu (certifikát + ssl/redirect config) i živě na 4fold přes CLI |
+| Nastavení: port HTTPS + domény (hosts) | ✓ (s limitací) | `settings-dark.png` / `settings-light-min.png` (vykreslené sekce) — „Port HTTPS“ picker a sekce „Domény (hosts)“ s tlačítkem; obsah připraveného bloku hosts ověřen programově |
+| Chybové stavy migrace | ◐ částečně | chybový banner hlavního okna viz Fáze 3 (`main-error.png`); průvodce ukazuje chybu ve spodní liště (kódově ověřeno, bez vlastního snímku); import bez dumpu skončí hláškou „Žádný vybraný projekt nemá exportovaný dump“ |
+| Jen výběr, žádné psaní (§10.7) | ✓ | `grep TextField` v GUI dál jen vyhledávání projektů; migrace = zaškrtávátka + tlačítka + dialog pro soubor, HTTPS = přepínače, porty = pickery, hosts = tlačítko s admin promptem |
+| Světlý/tmavý režim, klávesnice | ◐ částečně | tmavé snímky výše + světlé z Fáze 3; Tab-průchod v tomto prostředí nedoručitelný (viz Fáze 3) |
+
+**Nález a oprava z kontroly:** první snímek průvodce (vykreslení přes
+ImageRenderer) neukazoval řádky projektů — ScrollView renderer vykresluje
+prázdný. Sestava průvodce pro ověření proto řádky kreslí bez scrollování
+(prvních 9 + součet), skutečný sheet dál scrolluje všech 62 projektů.
+Po opravě jsou zaškrtávátka, zdroje/cíle i stavy dumpů na snímku čitelné.
+
+**Soubory v této kontrole (nové):**
+
+- `migration-wizard-dark.png` — průvodce migrací (tmavý)
+- `detail-migration-dark.png` — celý detail projektu vč. sekce Migrace z MAMP a HTTPS přepínačů (tmavý)
+- `detail-bezvatriko-dark.png`, `detail-bezvatriko-light.png` — detail v obou režimech (nové přepínače HTTPS)
+- `settings-dark.png`, `settings-light-min.png` — Nastavení vč. portu HTTPS a sekce Domény (hosts) (vykreslené sekce, viz limitace Fáze 3)
+- `verification-report.json` — strojový report (30/34)

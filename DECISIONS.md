@@ -445,4 +445,75 @@ akce „Otevřít web / Otevřít složku / Zobrazit logy“, tyrkysová brand b
 zaoblené rohy v obou režimech) a (3) ikonu aplikace (hnízdo s vejci,
 `Resources/AppIcon-1024.png` + `AppIcon.icns`, generátor
 `Scripts/make-icon.swift`). Ověření znovu přes integrovaný režim
-(21/24; limitace viz výše). **Fáze 3 čeká na schválení uživatele; Fáze 4 se nespouští.**
+(21/24; limitace viz výše). **Fáze 3 schválena uživatelem 12. 12. 2026**
+(včetně dodatečných Laravel vývojových procesů — sekce v detailu + CLI
+`dev start|stop|status`, commit `0f7d0d1`).
+
+---
+
+## 15. Fáze 4 — migrace z MAMP, pravidla frameworků, HTTPS, hosts (12. 12. 2026)
+
+Pokračování bez dalšího schvalování dle pokynu uživatele; ověření na
+schválených projektech ps16, bezvatriko, kaufbauer-ps92 a 4fold. MAMP se
+po celou dobu nezastavil; projekty se měnily jen přes aplikaci/CLI
+(přepínače HTTPS u 4fold při testu, poté zpět vypnuty) — konfigurační
+soubory projektů zůstaly beze změny.
+
+**Inventář a migrace (`Migration.swift`):** zdrojové DB údaje se čtou
+parsováním konfigu projektu — PS 1.6 `config/settings.inc.php` (`_DB_*`),
+PS 1.7+ `app/config/parameters.php`/`parameters.yml` (`database_*`),
+WordPress `wp-config.php` (`DB_*`), Laravel `.env` (`DB_*` vč. portu).
+Export = MAMP `mysqldump` přes jeho socket (`--single-transaction --quick`,
+heslo z konfigu projektu přes `MYSQL_PWD`), dump do datové složky aplikace.
+Import = klient MariaDB LocalNest přes socket do **registrové** databáze
+projektu (`localdev_<slug>` z éry registru; nové projekty `localnest_*`),
+podporuje i `.gz`. Aplikace konfigurační soubory projektů **needituje**
+(dle zadání §9) — průvodce v detailu ukáže, co po importu zkontrolovat;
+postup je v `docs/MIGRATION-Z-MAMP.md`. GUI: tlačítko „Migrace z MAMP…“
+v hlavním okně (průvodce se zaškrtávátky, stav dumpu/tabulek) + sekce
+v detailu projektu (export/import dialogem). CLI: `migrate inventory|export|import`,
+`db info`, `site set-https[-redirect]`, `hosts status|install|remove`.
+
+**Pravidla frameworků (`ConfigGenerator`):** zákaz PHP v upload cestách
+(WP `wp-content/uploads`, PS `img|upload`, PS 1.7+ navíc `var/cache`) je
+umístěný **před** obecným `location ~ \.php$` — nginx u regex lokací bere
+první shodu, takže pořadí je funkční podmínka (ověřeno živě: 404).
+Generace PrestaShopu se odvozuje z `src/Core/Version.php` / `app/AppKernel.php`.
+Dále: dotfiles (`.git/.svn/.env`) 404, statika `expires 1h`, globální gzip,
+volitelný projektový include `.localnest/nginx.conf`, limity 256 MB sladěné
+v Nginx i PHP profilu (stock z předchozích fází).
+
+**HTTPS:** per-projekt přepínače v registru (`httpsEnabled`, `httpsRedirect`;
+legacy registr bez polí se načte s výchozími hodnotami). Certifikát je
+**vlastní self-signed přes OpenSSL** (vygenerován při prvním zapnutí do
+`certs/<id>.crt/.key`, SAN = host projektu + localhost + 127.0.0.1), protože
+`mkcert` na tomto Macu není nainstalovaný (ověřeno `which mkcert`).
+Port HTTPS se volí v Nastavení pickerem předvoleb (výchozí 8443).
+Ověřeno živě na 4fold: 301 HTTP→HTTPS, `curl --cacert` proti certifikátu OK
+(odpověď PHP-FPM; WP vrací svoji DB-error stránku, protože `wp-config.php`
+stále míří na MAMP — viz sladění níže), poté HTTPS zase vypnuto.
+
+**Hosts:** spravovaný blok `# --- LocalNest ---` v `/etc/hosts` se generuje
+z registru (jen řádky aplikace, cizí obsah se zachovává, blok se při opakování
+nahradí — unit testy). Zápis probíhá přes systémový admin prompt
+(`osascript … with administrator privileges`) z GUI i CLI, vždy po záloze
+`/etc/hosts` do datové složky (`migration/hosts-backup-<čas>`).
+Na tomto Macu blok zatím **není zapsaný** — obsah ověřen v testech
+i verifikačním režimu; samotný zápis vyžaduje kliknutí uživatele
+(Nastavení → Domény (hosts)).
+
+**Živé ověření migrace (12. 12. 2026):** export+import na všech čtyřech
+schválených projektech, počty tabulek zdroj = cíl (ps16 285, bezvatriko 624,
+kaufbauer-ps92 470, 4fold 36) a kontrolní součty řádků (produkty/příspěvky)
+identické. Framework zákazy živě 404 (`/wp-content/uploads/*.php`, PS
+`/img/*.php`, `/var/cache/*.php`, `.env`). Testy 82/82, oba smoke testy
+zelené, integrovaná vizuální kontrola 30/34 (zbylé FAIL = limitace prostředí
+u okna Nastavení/snippetu a syntetického Tabu, viz `docs/UX-KONTROLA.md`).
+
+**Zbývá vědomě na uživateli (mimo aplikaci, dle zadání):** po importu sladit
+DB údaje v konfiguracích projektů na cílové hodnoty LocalNest (postup
+a hodnoty v `docs/MIGRATION-Z-MAMP.md`); teprve potom se weby připojí na
+naimportované databáze místo MAMP. Izolovaná MariaDB 10.11 na projekt
+zůstává odložená (picker v detailu je disabled) — není podmínkou Fáze 4.
+
+**Další krok: Fáze 5 — až po schválení Fáze 4 uživatelem.**

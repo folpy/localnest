@@ -33,7 +33,7 @@
     {
       "detail" : "",
       "name" : "stav „zastaveno“ bez běžících služeb",
-      "passed" : false
+      "passed" : true
     },
     {
       "detail" : "",
@@ -76,6 +76,11 @@
       "passed" : true
     },
     {
+      "detail" : "",
+      "name" : "detail se sekcí Migrace z MAMP a přepínači HTTPS vykreslen",
+      "passed" : true
+    },
+    {
       "detail" : "queue-default-emails, queue-feed-import-atcomp-prestashop, pail, vite",
       "name" : "Laravel projekt má plán vývojových procesů bez artisan serve",
       "passed" : true
@@ -91,9 +96,44 @@
       "passed" : true
     },
     {
-      "detail" : "php 8.6.0 není nainstalovaný (spusťte start)",
-      "name" : "vývojové procesy start\/stop",
+      "detail" : "queue-default=true, pail=true",
+      "name" : "vývojové procesy nastartují (fronta běží)",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "vývojové procesy se zastaví jedním příkazem",
+      "passed" : true
+    },
+    {
+      "detail" : "bezvatriko_prod",
+      "name" : "inventář migrace pro bezvatriko (zdrojová DB z konfigurace projektu)",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "průvodce migrací: souhrny obsahují schválené projekty se zdrojovými DB",
+      "passed" : true
+    },
+    {
+      "detail" : "screencapture exit 1, velikost 109606, prázdný obrázek: false",
+      "name" : "snímek migration-wizard-dark.png přes okno",
       "passed" : false
+    },
+    {
+      "detail" : "",
+      "name" : "průvodce migrací zobrazen (výběr zaškrtávátky)",
+      "passed" : true
+    },
+    {
+      "detail" : "localnesthttpsfixture",
+      "name" : "HTTPS zapnutí vygeneruje certifikát a ssl+redirect config",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "připravený obsah \/etc\/hosts obsahuje spravovaný blok LocalNest",
+      "passed" : true
     },
     {
       "detail" : "screencapture exit 0, velikost 21436, prázdný obrázek: true",
@@ -131,7 +171,7 @@
       "passed" : true
     }
   ],
-  "date" : "2026-12-12T20:47:39Z",
+  "date" : "2026-12-12T21:10:20Z",
   "files" : [
     "main-dark-default.png",
     "main-dark-min.png",
@@ -143,7 +183,9 @@
     "main-empty-list.png",
     "detail-bezvatriko-dark.png",
     "detail-bezvatriko-light.png",
+    "detail-migration-dark.png",
     "detail-laravel-dark.png",
+    "migration-wizard-dark.png",
     "settings-dark.png",
     "settings-light-min.png"
   ]

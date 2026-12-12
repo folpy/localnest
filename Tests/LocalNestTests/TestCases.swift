@@ -268,6 +268,135 @@ public func runAllTests() -> Int32 {
         check("plánovač vývojových procesů", false, "\(error)")
     }
 
+    print("== Fáze 4: inventář migrace, pravidla frameworků, HTTPS, hosts ==")
+    do {
+        func fixtureProject(_ id: String, _ framework: FrameworkType, _ files: [String: String]) throws -> Project {
+            let dir = (tmpBase as NSString).appendingPathComponent("mig-\(id)")
+            for (rel, content) in files {
+                let full = (dir as NSString).appendingPathComponent(rel)
+                try FileManager.default.createDirectory(atPath: (full as NSString).deletingLastPathComponent,
+                                                        withIntermediateDirectories: true)
+                try content.write(toFile: full, atomically: true, encoding: .utf8)
+            }
+            return Project(id: id, path: dir, docroot: ".", framework: framework, phpVersion: .v83,
+                           host: "\(id).localnest",
+                           database: DatabaseAssignment(instance: "default-11.4", name: "localnest_\(id)", user: "localnest_\(id)"))
+        }
+
+        // PS 1.6: define konstanty v settings.inc.php (jednoduché i dvojité uvozovky)
+        let ps16 = try fixtureProject("ps16x", .prestashop, ["config/settings.inc.php": """
+        <?php
+        define('_DB_SERVER_', 'localhost');
+        define("_DB_NAME_", "moje_ps16");
+        define('_DB_USER_', 'root');
+        define('_DB_PASSWD_', 'tajne');
+        """])
+        let ps16Creds = MigrationInventoryParser.parse(project: ps16)
+        check("inventář PS 1.6 ze settings.inc.php",
+              ps16Creds?.name == "moje_ps16" && ps16Creds?.user == "root" && ps16Creds?.host == "localhost")
+
+        // PS 1.7+: parameters.php
+        let ps17 = try fixtureProject("ps17x", .prestashop, ["app/config/parameters.php": """
+        <?php return ['database_host' => 'localhost', 'database_name' => 'kaufbauer_ps92',
+                      'database_user' => 'root', 'database_password' => 'heslo'];
+        """])
+        let ps17Creds = MigrationInventoryParser.parse(project: ps17)
+        check("inventář PS 17+ z parameters.php",
+              ps17Creds?.name == "kaufbauer_ps92" && ps17Creds?.user == "root")
+
+        // WordPress: wp-config.php
+        let wp = try fixtureProject("wpx", .wordpress, ["wp-config.php": """
+        <?php
+        define( 'DB_NAME', "4fold" );
+        define( 'DB_USER', 'root' );
+        define( 'DB_PASSWORD', "heslo" );
+        define( 'DB_HOST', 'localhost' );
+        """])
+        let wpCreds = MigrationInventoryParser.parse(project: wp)
+        check("inventář WP z wp-config.php", wpCreds?.name == "4fold" && wpCreds?.host == "localhost")
+
+        // Laravel: .env vč. portu (≠3306 se připojí k hostiteli)
+        let lv = try fixtureProject("lvx", .laravel, [".env": """
+        DB_CONNECTION=mysql
+        DB_HOST=127.0.0.1
+        DB_PORT=8889
+        DB_DATABASE=bezvatriko2027
+        DB_USERNAME=homestead
+        DB_PASSWORD=heslo
+        """])
+        let lvCreds = MigrationInventoryParser.parse(project: lv)
+        check("inventář Laravel z .env vč. portu",
+              lvCreds?.name == "bezvatriko2027" && lvCreds?.host == "127.0.0.1:8889")
+
+        // pravidla frameworků (§10.4): zákazy před obecným PHP handlerem
+        let wpConf = ConfigGenerator.siteConfig(project: wp, httpPort: 8080, fpmSocket: socket, paths: paths)
+        let wpDeny = wpConf.range(of: "wp-content/uploads")?.lowerBound
+        let phpLoc = wpConf.range(of: "location ~ \\.php$")?.lowerBound
+        check("WP: zákaz PHP v uploads před php handlerem",
+              wpDeny != nil && phpLoc != nil && wpDeny! < phpLoc!)
+
+        let ps16Conf = ConfigGenerator.siteConfig(project: ps16, httpPort: 8080, fpmSocket: socket, paths: paths)
+        check("PS 1.6: zákaz PHP v img/upload, bez var/cache",
+              ps16Conf.contains("^/(img|upload)/.*\\.php$") && !ps16Conf.contains("var/cache"))
+        let ps17Dir = try fixtureProject("psgen17", .prestashop, ["app/AppKernel.php": "<?php"])
+        var ps17Proj = ps17Dir
+        ps17Proj.framework = .prestashop
+        let ps17Conf = ConfigGenerator.siteConfig(project: ps17Proj, httpPort: 8080, fpmSocket: socket, paths: paths)
+        check("PS 17+: zákaz PHP ve var/cache", ps17Conf.contains("^/var/cache/.*\\.php$"))
+        check("detekce generace PS (16 vs 17+)",
+              ConfigGenerator.prestashopGeneration(path: ps16.path) == 16 &&
+              ConfigGenerator.prestashopGeneration(path: ps17Proj.path) == 17)
+
+        // Laravel front controller
+        let lvConf = ConfigGenerator.siteConfig(project: lv, httpPort: 8080, fpmSocket: socket, paths: paths)
+        check("Laravel: try_files na /index.php?$query_string",
+              lvConf.contains("/index.php?$query_string"))
+
+        // HTTPS: redirect varianta i bez redirectu
+        let httpsProj = Project(id: "securex", path: wp.path, docroot: ".", framework: .wordpress,
+                                phpVersion: .v83, host: "securex.localnest",
+                                database: DatabaseAssignment(instance: "default-11.4", name: "localnest_securex", user: "localnest_securex"),
+                                httpsEnabled: true, httpsRedirect: true)
+        let httpsConf = ConfigGenerator.siteConfig(project: httpsProj, httpPort: 8081, fpmSocket: socket, paths: paths,
+                                                   httpsEnabled: true, httpsRedirect: true, httpsPort: 8443,
+                                                   certPath: "/tmp/x.crt", keyPath: "/tmp/x.key")
+        check("HTTPS+redirect: 301 na https a ssl listen",
+              httpsConf.contains("return 301 https://securex.localnest:8443$request_uri;") &&
+              httpsConf.contains("listen 127.0.0.1:8443 ssl;") && httpsConf.contains("ssl_certificate \"/tmp/x.crt\""))
+        let httpsNoRedirect = ConfigGenerator.siteConfig(project: httpsProj, httpPort: 8081, fpmSocket: socket, paths: paths,
+                                                         httpsEnabled: true, httpsRedirect: false, httpsPort: 8443,
+                                                         certPath: "/tmp/x.crt", keyPath: "/tmp/x.key")
+        check("HTTPS bez redirectu: HTTP i HTTPS server bloky",
+              httpsNoRedirect.contains("listen 127.0.0.1:8081;") && httpsNoRedirect.contains("listen 127.0.0.1:8443 ssl;") &&
+              !httpsNoRedirect.contains("return 301"))
+
+        // registr z předchozích fází (bez https polí) se načte s výchozími hodnotami
+        let legacyProjectJSON = """
+        {"id":"stary","path":"/tmp/stary","docroot":".","framework":"generic","phpVersion":"8.3",
+         "host":"stary.localnest","database":{"instance":"default-11.4","name":"localdev_stary","user":"localdev_stary"}}
+        """
+        let legacyProject = try? JSONDecoder().decode(Project.self, from: Data(legacyProjectJSON.utf8))
+        check("legacy registr projektu: https výchozí vypnuto",
+              legacyProject?.httpsEnabled == false && legacyProject?.httpsRedirect == true)
+
+        // spravovaný blok /etc/hosts: zachová cizí řádky, nahradí starý blok, idempotentní
+        let existing = "127.0.0.1 localhost\n::1 localhost\n192.168.1.5 router\n"
+        let block = HostsBlock.block(for: ["b.localnest", "a.localnest", "a.localnest"])
+        check("hosts blok seřazený a bez duplicit",
+              block?.contains("127.0.0.1 a.localnest\n127.0.0.1 b.localnest") == true)
+        let withBlock = HostsBlock.replacing(in: existing, block: block)
+        check("hosts: cizí řádky zachovány",
+              withBlock.contains("192.168.1.5 router") && withBlock.contains(HostsBlock.beginMarker))
+        let replaced = HostsBlock.replacing(in: withBlock, block: HostsBlock.block(for: ["c.localnest"]))
+        check("hosts: starý blok nahrazen, nový přítomen",
+              !replaced.contains("a.localnest") && replaced.contains("c.localnest"))
+        let removed = HostsBlock.replacing(in: withBlock, block: nil)
+        check("hosts: odebrání bloku zachová ostatní",
+              !removed.contains("LocalNest") && removed.contains("192.168.1.5 router"))
+    } catch {
+        check("Fáze 4 (inventář/pravidla/https/hosts)", false, "\(error)")
+    }
+
     print("== výsledek: \(checks - failures)/\(checks) prošlo, \(failures) selhalo ==")
     return failures == 0 ? 0 : 1
 }

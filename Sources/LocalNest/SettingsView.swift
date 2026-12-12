@@ -13,6 +13,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 20) {
             servicesSection
             portsSection
+            hostsSection
             limitsSection
             phpSection
             foldersSection
@@ -25,6 +26,7 @@ struct SettingsView: View {
         Form {
             servicesSection
             portsSection
+            hostsSection
             limitsSection
             phpSection
             foldersSection
@@ -86,6 +88,15 @@ struct SettingsView: View {
                 }
             }
             .disabled(model.busy)
+            Picker("Port HTTPS", selection: Binding(
+                get: { model.settings.httpsPort ?? PortPicker.httpsPresets[0] },
+                set: { model.setHttpsPort($0) }
+            )) {
+                ForEach(model.portOptions(presets: PortPicker.httpsPresets, current: model.settings.httpsPort), id: \.self) { port in
+                    Text("\(port)").tag(port)
+                }
+            }
+            .disabled(model.busy)
             Picker("Port MariaDB", selection: Binding(
                 get: { model.mariadbPort ?? PortPicker.mariadbPresets[0] },
                 set: { model.setPorts(http: model.httpPort ?? PortPicker.httpPresets[0], mariadb: $0) }
@@ -98,6 +109,23 @@ struct SettingsView: View {
             Text("Nabízí se jen předvolby a právě volné porty. Změna portu MariaDB restartuje databázovou službu.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    private var hostsSection: some View {
+        Section("Domény (hosts)") {
+            Text(model.hostsBlockInstalled
+                 ? "Blok LocalNest je v /etc/hosts zapsaný — adresy typu projekt.localnest fungují bez portu v prohlížeči (stále přes port aplikace)."
+                 : "Bez zápisu do hosts fungují adresy přes 127.0.0.1:<port>. Zápis přidá řádky „127.0.0.1 <projekt>.localnest“ do spravovaného bloku aplikace; před úpravou vznikne záloha v datové složce aplikace.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if !model.hostsBlockInstalled {
+                Button("Přidat domény do /etc/hosts…") { model.installHostsBlock() }
+                    .disabled(model.busy)
+            } else {
+                Button("Odebrat domény LocalNest z hosts…", role: .destructive) { model.removeHostsBlock() }
+                    .disabled(model.busy)
+            }
         }
     }
 
