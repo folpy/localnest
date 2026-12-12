@@ -5,41 +5,49 @@
 
 ## Fáze 3 — hlavní okno, detail projektu, nastavení (12. 12. 2026)
 
-Stav: **kód hotový, vizuální kontrola čeká na oprávnění k nahrávání obrazovky**
-(viz „Blokace“ níže). Aplikace je spuštěná (`build/LocalNest.app`), stack běží.
+Stav: **hlavní okno ověřeno na screenshotu (tmavý režim)**; detail, nastavení,
+velikosti oken, zastavený stav, prázdné hledání a klávesnice čekají na
+povolení Přístupnosti pro pomocný nástroj Uiprobe (viz „Blokace“). Aplikace je
+spuštěná (`build/LocalNest.app`), stack běží.
 
 | Bod checklistu (§10.8) | Stav | Poznámka |
 |---|---|---|
-| Velikosti okna (výchozí/min/max) | ⏳ čeká na screenshot | nelze ověřit bez oprávnění |
-| Seznam projektů v reálném rozsahu (62 projektů) | ⏳ čeká na screenshot | registry načítá 62 projektů (ověřeno přes CLI), vyhledávání je jediné textové pole v celé aplikaci |
-| Všechny stavy (prázdný seznam, chybějící runtime, běžící/zastavené služby, selhání, probíhající instalace se zrušením, chyba validace configu) | ◐ kód hotový | prázdný seznam, chybějící DB a chybový banner jsou implementované; vizuální průchod chybí |
-| Světlý a tmavý režim | ⏳ čeká na screenshot | použity systémové barvy (controlBackgroundColor apod.) |
-| Klávesnice a fokus | ⏳ čeká na ověření | pořadí Tabu je konstrukcí SwiftUI; nelze projít bez přístupu k oknu |
-| Přístupnost (popisy, stav ne jen barvou) | ✓ kód | stavy kombinují tečku s textem (Běží/Stop, DB připravena/chybí); všechny ovládací prvky mají české popisky |
-| Jen výběr, žádné psaní (§10.7) | ✓ ověřeno v kódu | `grep TextField` v `Sources/LocalNest` = pouze vyhledávání projektů; verze/framework/docroot/porty/limity/rozšíření/instance = pickery, přepínače, zaškrtávátka, systémové dialogy |
+| Velikosti okna (výchozí/min/max) | ⏳ čeká | výchozí 920×612 ověřena na screenshotu; min/max po povolení Uiprobe |
+| Seznam projektů v reálném rozsahu (62 projektů) | ✓ screenshot `01-hlavni-okno-tmavy.png` | řádky čitelné, verze/framework/DB stav u každého projektu, vyhledávání funguje (62 z 62), scrolluje se |
+| Všechny stavy (prázdný seznam, chybějící runtime, běžící/zastavené služby, selhání, probíhající instalace, chyba validace configu) | ◐ částečně | běží stav ověřen; zastavený/prázdný/chybový po povolení Uiprobe |
+| Světlý a tmavý režim | ◐ tmavý ✓ | tmavý na screenshotu v pořádku (kontrast, čitelnost); světlý se u běžícího okna neprojevil — ověřit po restartu aplikace ve světlém režimu |
+| Klávesnice a fokus | ◐ částečně | focus ring vyhledávání je viditelný; systematický Tab-průchod po povolení Uiprobe |
+| Přístupnost (popisy, stav ne jen barvou) | ✓ screenshot + kód | tečka + text (běží/DB připravena), české popisky u všech prvků |
+| Jen výběr, žádné psaní (§10.7) | ✓ ověřeno v kódu i na obrazovce | jediné textové pole = hledání projektů |
 | Chybové a potvrzovací hlášky česky | ✓ kód | chybový banner v záhlaví; destruktivní akce (odebrání PHP verze) přes potvrzovací dialog |
-| Konzistence s Lumichatem | ✓ konstrukcí | stejné vzory: sdílený `@Observable` view model bez `@State`, grouped Form v Nastavení, menu-bar item, české texty |
-| Screenshoty jako důkaz | ⏳ blokováno | viz níže |
+| Konzistence s Lumichatem | ✓ konstrukcí + vzhledem | stejné vzory: sdílený `@Observable` view model bez `@State`, grouped Form, menu-bar item, české texty |
+| Screenshoty jako důkaz | ◐ částečně | hlavní okno ano (`ux-checks/01-hlavni-okno-tmavy.png`); detail/nastavení/stavy po povolení Uiprobe |
 
-### Blokace: oprávnění k nahrávání obrazovky (ověřeno 12. 12. 2026)
+**Nález z hlavního okna:** žádné ořezávání ani překrývání při výchozí velikosti;
+dlouhé názvy projektů (např. `bezvatriko-vlastni-texty`) se vejdou, dropdowny
+verzemi nepřetékají, stavové texty mají i textovou podobu. Titulní lišta okna
+opakuje název „LocalNest“ vedle tlačítka sidebaru — projev NavigationSplitView,
+akceptovatelné.
 
-Uživatel oprávnění zapnul, ale `screencapture` i `osascript` (System Events)
-dál vracejí chybu oprávnění. Příčina podle ancestry procesu této session:
-shell → opencode-pty → opencode → fish/zsh → login → **iTermServer →
-iTerm.app**. Oprávnění tedy musí mířit na **iTerm** (ne na OpenCode desktop,
-který v řetězci není). Přesný postup pro uživatele:
+### Blokace: Přístupnost pro automatizaci GUI
 
-1. **Nastavení systému → Soukromí a zabezpečení → Screen Recording**
-   (Nahrávání obrazovky): zapnout **iTerm**.
-2. Stejně v sekci **Accessibility** (Přístupnost): zapnout **iTerm**.
-3. **Úplně restartovat iTerm** (Cmd+Q a znovu otevřít) — oprávnění se u
-   běžícího iTermu často projeví až po restartu. Restart uzavře i tuto
-   agentní session; po opětovném spuštění stačí napsat
-   „pokračuj ve vizuální kontrole Fáze 3“ a naváže se zde.
+Nahrávání obrazovky už funguje (atribuce přes iTerm, v jehož session agent
+běží — ověřeno ancestry procesu). **Přístupnost se ale povoluje per binární
+soubor**, takže dočasné nástroje v agentí session nejsou důvěryhodné
+(`AXIsProcessTrusted() == false`) a kliky/klávesy macOS zahazuje.
+Pro dokončení kontroly proto vznikl stabilní pomocník
+`Scripts/Uiprobe/main.swift` → `build/Uiprobe.app`
+(bundle `cz.localnest.uiprobe`, stejná sada funkcí: okna, klik, psaní,
+klávesy, resize). Po jeho povolení agent projede detail, Nastavení,
+min/max velikost, zastavený stav, prázdné hledání, světlý režim
+(a restart aplikace ve světlém režimu) a klávesnici.
 
-Po povolení pořídí agent screenshoty (hlavní okno při výchozí/minimální/max.
-velikosti, detail projektu, Nastavení, chybový a prázdný stav; světlý/tmavý
-režim) do `docs/ux-checks/`, projde uživatelské úkoly myší/klávesnicí a tento
-záznam doplní o nálezy a opravy. Teprve pak se Fáze 3 označí za hotovou
-podle §10.8. (Mezitím oprava stability portu MariaDB při restartu —
-vlastní běžící služba se už při výběru portu nepovažuje za cizí obsazení.)
+Přesný postup pro uživatele (jednorázově):
+1. Nastavení systému → Soukromí a zabezpečení → **Přístupnost** → tlačítko **+**.
+2. V dialogu klávesami Cmd+Shift+G zadat cestu
+   `/Users/michal/Sites/dev/localdev/build/Uiprobe.app` a potvrdit.
+3. Zapnout přepínač u **Uiprobe** a napsat agentovi „hotovo“.
+
+Po povolení agent pořídí zbývající screenshoty do `docs/ux-checks/`, projde
+uživatelské úkoly myší/klávesnicí a tento záznam doplní o nálezy a opravy.
+Teprve pak se Fáze 3 označí za hotovou podle §10.8.
