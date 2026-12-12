@@ -8,21 +8,48 @@ struct ProjectDetailView: View {
     let model: MainViewModel
     let project: Project
 
+    /// Sestava pro integrované ověření (§10.8): stejné sekce bez ScrollView,
+    /// který ImageRenderer vykresluje prázdný.
+    var verificationContent: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            headerSection
+            Divider()
+            configurationSection
+            Divider()
+            databaseSection
+            Divider()
+            openSection
+            Divider()
+            logsSection
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                headerSection
-                Divider()
-                configurationSection
-                Divider()
-                databaseSection
-                Divider()
-                openSection
-                Divider()
-                logsSection
+        // Hlavička je pevná nad scrollujícím obsahem — uvnitř ScrollView končí
+        // při prvním zobrazení schovaná pod toolbarou detailu (ověřeno screenshotem).
+        VStack(spacing: 0) {
+            headerSection
+                .padding(.horizontal, 16)
+                // horní odsazení přes výšku toolbaru detailu — hlavička by jinak začínala pod ní schovaná
+                .padding(.top, 64)
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    configurationSection
+                    Divider()
+                    databaseSection
+                    Divider()
+                    openSection
+                    Divider()
+                    logsSection
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onDisappear { model.stopLogTimer() }
     }

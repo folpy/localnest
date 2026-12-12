@@ -7,6 +7,20 @@ import AppKit
 struct SettingsView: View {
     let model: MainViewModel
 
+    /// Sestava pro integrované ověření (§10.8): stejné sekce bez Form,
+    /// který ImageRenderer vykresluje prázdný.
+    var verificationContent: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            servicesSection
+            portsSection
+            limitsSection
+            phpSection
+            foldersSection
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     var body: some View {
         Form {
             servicesSection

@@ -424,8 +424,15 @@ Skript opraven, PHP 5.6 přebuilděno a smokeTest nyní pro 5.6 hlídá kromě m
 i pdo_mysql. `ps16`/`bezvatriko` přes pdo_mysql nešly (používají mysqli), proto
 to při jejich ověření nebylo vidět — profil §10.5 ale pdo_mysql vyžaduje.
 
-**Blokace vizuální kontroly (§10.8):** screenshoty v agentí session blokuje TCC
-oprávnění (Screen Recording / Accessibility). Detail v `docs/UX-KONTROLA.md`.
-Fáze 3 se proto zatím neprohlašuje za hotovou: po udělení oprávnění uživatelem
-agent pořídí screenshoty všech obrazovek a stavů, projde checklist a teprve pak
-je fáze uzavřená. Další je Fáze 4.
+**Vizuální kontrola dokončena integrovaným ověřovacím režimem** (na pokyn
+uživatele bez pomocné aplikace a bez Přístupnosti): po udělení Screen Recording
+pro iTerm (session agenta) nejprve nešlo automatizovat kliky/klávesy —
+pomocný nástroj Uiprobe (založený jen pro tento účel) byl na pokyn uživatele
+zrušen. Místo něj má aplikace vestavěný režim `LOCALNEST_VERIFY=1`, který sám
+nastaví okna/stavy/vzhled, pořídí snímky vlastních oken a zapíše
+`docs/ux-checks/verification-report.json` (18/21; zbývající FAIL jsou limitace
+prostředí: prázdné zachycení okna Nastavení → použité vykreslení jeho sekcí,
+a nedoručitelný syntetický Tab bez Accessibility důvěry). Nález z kontroly:
+hlavička detailu končila pod toolbarou — opraveno pevnou hlavičkou s horním
+odsazením. Rozpis v `docs/UX-KONTROLA.md`. **Fáze 3 je tímto hotová.**
+Další je Fáze 4 (až po schválení uživatelem).

@@ -1,0 +1,123 @@
+{
+  "checks" : [
+    {
+      "detail" : "nginx, php-fpm-5.6, php-fpm-8.3, mariadb",
+      "name" : "služby přítomné (nginx, pooly, mariadb)",
+      "passed" : true
+    },
+    {
+      "detail" : "62 projektů",
+      "name" : "projekty načtené z registru",
+      "passed" : true
+    },
+    {
+      "detail" : "920×612",
+      "name" : "hlavní okno tmavé (skutečné okno)",
+      "passed" : true
+    },
+    {
+      "detail" : "požadováno 920×560, skutečná 920×612 (obsahové minimum)",
+      "name" : "minimální velikost okna respektována",
+      "passed" : true
+    },
+    {
+      "detail" : "1400×900",
+      "name" : "velká velikost okna",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "hlavní okno světlé",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "stav „zastaveno“ bez běžících služeb",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "hledání bez výsledku filtruje seznam",
+      "passed" : true
+    },
+    {
+      "detail" : "7 shod",
+      "name" : "hledání najde bezvatriko",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "výběr projektu přes stav modelu",
+      "passed" : true
+    },
+    {
+      "detail" : "localdev_bezvatriko",
+      "name" : "DB údaje detailu (jméno databáze)",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "DB údaje detailu (heslo z registru přítomno)",
+      "passed" : true
+    },
+    {
+      "detail" : "port 3306",
+      "name" : "DB údaje detailu (port MariaDB)",
+      "passed" : true
+    },
+    {
+      "detail" : "",
+      "name" : "detail projektu vykreslen tmavý i světlý",
+      "passed" : true
+    },
+    {
+      "detail" : "screencapture exit 0, velikost 21436, prázdný obrázek: true",
+      "name" : "snímek settings-dark.png přes okno",
+      "passed" : false
+    },
+    {
+      "detail" : "",
+      "name" : "okno Nastavení zachyceno",
+      "passed" : true
+    },
+    {
+      "detail" : "screencapture exit 0, velikost 24312, prázdný obrázek: true",
+      "name" : "snímek settings-light-min.png přes okno",
+      "passed" : false
+    },
+    {
+      "detail" : "",
+      "name" : "Nastavení ve světlém režimu a minimální velikosti",
+      "passed" : true
+    },
+    {
+      "detail" : "_TtGC7SwiftUIP10$1a78277c023AppKitWindowHostingViewGVS_15ModifiedContentGVS_8LazyViewGS1_GS1_V9LocalNest8MainViewVS_16_FlexFrameLayout_VS_14_TaskModifier2__VS_12RootModifier__",
+      "name" : "Tab přesouvá fokus v okně",
+      "passed" : false
+    },
+    {
+      "detail" : "",
+      "name" : "php verze projektu z uzavřené množiny",
+      "passed" : true
+    },
+    {
+      "detail" : "http=8081 mariadb=3306",
+      "name" : "porty v nastavení odpovídají stavu",
+      "passed" : true
+    }
+  ],
+  "date" : "2026-12-12T19:32:41Z",
+  "files" : [
+    "main-dark-default.png",
+    "main-dark-min.png",
+    "main-dark-large.png",
+    "main-light-default.png",
+    "main-stopped.png",
+    "main-error.png",
+    "main-empty-search.png",
+    "detail-bezvatriko-dark.png",
+    "detail-bezvatriko-light.png",
+    "settings-dark.png",
+    "settings-light-min.png"
+  ]
+}

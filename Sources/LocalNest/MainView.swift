@@ -25,6 +25,27 @@ struct MainView: View {
         }
     }
 
+    /// Sestava pro integrované ověření (§10.8): stejný obsah bez NavigationSplitView,
+    /// kterou ImageRenderer neumí vykreslit.
+    var verificationContent: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            HStack(spacing: 0) {
+                sidebar
+                    .frame(width: 380)
+                Divider()
+                if let project = model.selectedProject {
+                    ProjectDetailView(model: model, project: project)
+                } else {
+                    Text("Vyberte projekt v seznamu vlevo")
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+        }
+    }
+
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {

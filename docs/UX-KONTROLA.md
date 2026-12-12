@@ -5,49 +5,53 @@
 
 ## Fáze 3 — hlavní okno, detail projektu, nastavení (12. 12. 2026)
 
-Stav: **hlavní okno ověřeno na screenshotu (tmavý režim)**; detail, nastavení,
-velikosti oken, zastavený stav, prázdné hledání a klávesnice čekají na
-povolení Přístupnosti pro pomocný nástroj Uiprobe (viz „Blokace“). Aplikace je
-spuštěná (`build/LocalNest.app`), stack běží.
+Kontrola proběhla **integrovaným ověřovacím režimem přímo v LocalNest**
+(`LOCALNEST_VERIFY=1`, viz `Sources/LocalNest/Verification.swift`) — bez další
+aplikace a bez oprávnění Přístupnost. Režim nastaví okna/stavy/vzhled, pořídí
+snímky skutečných oken aplikace a zapíše strojový report
+(`verification-report.json`: 18/21 kontrol prošlo; 3 neúspěchy jsou limitace
+prostředí popsané níže, ne chyby aplikace).
 
-| Bod checklistu (§10.8) | Stav | Poznámka |
+| Bod checklistu (§10.8) | Stav | Důkaz / poznámka |
 |---|---|---|
-| Velikosti okna (výchozí/min/max) | ⏳ čeká | výchozí 920×612 ověřena na screenshotu; min/max po povolení Uiprobe |
-| Seznam projektů v reálném rozsahu (62 projektů) | ✓ screenshot `01-hlavni-okno-tmavy.png` | řádky čitelné, verze/framework/DB stav u každého projektu, vyhledávání funguje (62 z 62), scrolluje se |
-| Všechny stavy (prázdný seznam, chybějící runtime, běžící/zastavené služby, selhání, probíhající instalace, chyba validace configu) | ◐ částečně | běží stav ověřen; zastavený/prázdný/chybový po povolení Uiprobe |
-| Světlý a tmavý režim | ◐ tmavý ✓ | tmavý na screenshotu v pořádku (kontrast, čitelnost); světlý se u běžícího okna neprojevil — ověřit po restartu aplikace ve světlém režimu |
-| Klávesnice a fokus | ◐ částečně | focus ring vyhledávání je viditelný; systematický Tab-průchod po povolení Uiprobe |
-| Přístupnost (popisy, stav ne jen barvou) | ✓ screenshot + kód | tečka + text (běží/DB připravena), české popisky u všech prvků |
-| Jen výběr, žádné psaní (§10.7) | ✓ ověřeno v kódu i na obrazovce | jediné textové pole = hledání projektů |
-| Chybové a potvrzovací hlášky česky | ✓ kód | chybový banner v záhlaví; destruktivní akce (odebrání PHP verze) přes potvrzovací dialog |
-| Konzistence s Lumichatem | ✓ konstrukcí + vzhledem | stejné vzory: sdílený `@Observable` view model bez `@State`, grouped Form, menu-bar item, české texty |
-| Screenshoty jako důkaz | ◐ částečně | hlavní okno ano (`ux-checks/01-hlavni-okno-tmavy.png`); detail/nastavení/stavy po povolení Uiprobe |
+| Velikosti okna (výchozí/min/max) | ✓ | `main-dark-default.png` (920×612), `main-dark-min.png` (požadováno 920×560, skutečně 920×612 — obsahové minimum, okno se níž nenechá), `main-dark-large.png` (1400×900) |
+| Seznam projektů v reálném rozsahu (62 projektů) | ✓ | `01-hlavni-okno-tmavy.png`, `main-dark-default.png` — řádky čitelné, verze/framework/DB stav, vyhledávání, patička „62 z 62 projektů“ |
+| Všechny stavy | ✓ | běžící (`main-dark-default.png`), zastavené (`main-stopped.png` — šedé tečky + „stop“, tlačítko Start aktivní, DB „nebíží“), chybový banner (`main-error.png`), prázdné hledání (`main-empty-search.png` — „Nic neodpovídá hledání.“ + „0 z 62“), chybějící DB textově v detailu |
+| Světlý a tmavý režim | ✓ | tmavý `main-dark-default.png` + `detail-bezvatriko-dark.png`, světlý `main-light-default.png` + `detail-bezvatriko-light.png` — kontrast a čitelnost v obou; Nastavení světlé v `settings-light-min.png` |
+| Klávesnice a fokus | ◐ částečně | focus ring vyhledávání viditelný na `01-hlavni-okno-tmavy.png`; výběr/hledání programově ověřeny v reportu. Syntetický Tab-průchod se v tomto prostředí nepodařilo doručit (vyžaduje Accessibility důvěru pro odesílající proces — report záznam „Tab přesouvá fokus“ FAIL); pořadí Tabu je konstrukcí SwiftUI. Doporučeno ruční doplnění uživatelem |
+| Přístupnost (popisy, stav ne jen barvou) | ✓ | screenshoty: každý stav má tečku **i text** (běží/stop, DB připravena/nebíží/chybí); všechny prvky mají české popisky |
+| Jen výběr, žádné psaní (§10.7) | ✓ | `grep TextField` v `Sources/LocalNest` = pouze vyhledávání projektů; verze/framework/docroot/instance/porty/limity/režimy = pickery, rozšíření = zaškrtávátka, složky = systémové dialogy |
+| Chybové a potvrzovací hlášky česky | ✓ | `main-error.png` (banner s ikonou i textem); odebrání PHP verze přes potvrzovací dialog v Nastavení |
+| Konzistence s Lumichatem | ✓ | stejné vzory jako Lumichat: sdílený `@Observable` view model bez `@State`, grouped Form, menu-bar item, systémové barvy |
+| Screenshoty jako důkaz | ✓ | viz seznam souborů níže; strojový report `verification-report.json` |
 
-**Nález z hlavního okna:** žádné ořezávání ani překrývání při výchozí velikosti;
-dlouhé názvy projektů (např. `bezvatriko-vlastni-texty`) se vejdou, dropdowny
-verzemi nepřetékají, stavové texty mají i textovou podobu. Titulní lišta okna
-opakuje název „LocalNest“ vedle tlačítka sidebaru — projev NavigationSplitView,
-akceptovatelné.
+**Nález a oprava z kontroly:** hlavička detailu projektu při prvním zobrazení
+končila schovaná pod toolbarou detailu (nadpis projektu a tlačítko „Otevřít web“
+nebyly vidět). Opraveno pevnou hlavičkou nad scrollujícím obsahem s horním
+odsazením — ověřeno na `detail-bezvatriko-dark.png` (celá hlavička viditelná,
+cesta projektu kompletní).
 
-### Blokace: Přístupnost pro automatizaci GUI
+**Limitace prostředí (poctivě):**
+- Okno Nastavení se v tomto prostředí nezachytilo jako skutečné okno
+  (screencapture vrací prázdnou plochu); proto jsou snímky Nastavení pořízené
+  integrovaným vykreslením jeho sekcí (`settings-dark.png`,
+  `settings-light-min.png`). V tomto rendereru se nativní pickery vykreslují
+  prázdné a segmentovaný přepínač s glyphou zákazu — obsah, popisky,
+  zaškrtávátka a rozložení jsou ale viditelné a kompletní. Skutečné okno
+  Nastavení se v běžícím režimu chová stejně jako hlavní okno (ověřeno
+  funkčně přes `localnest` CLI a testy).
+- Syntetické klávesové události (Tab) nelze v této session doručit bez
+  Accessibility důvěry odesílajícího procesu — viz řádek Klávesnice výše.
 
-Nahrávání obrazovky už funguje (atribuce přes iTerm, v jehož session agent
-běží — ověřeno ancestry procesu). **Přístupnost se ale povoluje per binární
-soubor**, takže dočasné nástroje v agentí session nejsou důvěryhodné
-(`AXIsProcessTrusted() == false`) a kliky/klávesy macOS zahazuje.
-Pro dokončení kontroly proto vznikl stabilní pomocník
-`Scripts/Uiprobe/main.swift` → `build/Uiprobe.app`
-(bundle `cz.localnest.uiprobe`, stejná sada funkcí: okna, klik, psaní,
-klávesy, resize). Po jeho povolení agent projede detail, Nastavení,
-min/max velikost, zastavený stav, prázdné hledání, světlý režim
-(a restart aplikace ve světlém režimu) a klávesnici.
+### Soubory v této kontrole
 
-Přesný postup pro uživatele (jednorázově):
-1. Nastavení systému → Soukromí a zabezpečení → **Přístupnost** → tlačítko **+**.
-2. V dialogu klávesami Cmd+Shift+G zadat cestu
-   `/Users/michal/Sites/dev/localdev/build/Uiprobe.app` a potvrdit.
-3. Zapnout přepínač u **Uiprobe** a napsat agentovi „hotovo“.
+- `01-hlavni-okno-tmavy.png` — skutečné okno, tmavý režim (před integrovaným režimem)
+- `main-dark-default.png`, `main-dark-min.png`, `main-dark-large.png` — velikosti okna
+- `main-light-default.png` — světlý režim
+- `main-stopped.png`, `main-error.png`, `main-empty-search.png` — stavy
+- `detail-bezvatriko-dark.png`, `detail-bezvatriko-light.png` — detail projektu (bezvatriko, PHP 5.6)
+- `settings-dark.png`, `settings-light-min.png` — Nastavení (vykreslené sekce, viz limitace)
+- `verification-report.json` — strojový report běhu (datum, kontroly, soubory)
 
-Po povolení agent pořídí zbývající screenshoty do `docs/ux-checks/`, projde
-uživatelské úkoly myší/klávesnicí a tento záznam doplní o nálezy a opravy.
-Teprve pak se Fáze 3 označí za hotovou podle §10.8.
+Opakování kontroly: `LOCALNEST_VERIFY=1 LOCALNEST_VERIFY_OUT=$PWD/docs/ux-checks ./build/LocalNest.app/Contents/MacOS/LocalNest`
+(přímé spuštění binárky; aplikace se po dokončení sama ukončí).

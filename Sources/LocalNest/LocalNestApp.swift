@@ -12,6 +12,9 @@ struct LocalNestApp: App {
         WindowGroup(id: "main") {
             MainView(model: sharedViewModel)
                 .frame(minWidth: 920, minHeight: 560)
+                // Integrovaný ověřovací režim (§10.8): LOCALNEST_VERIFY=1 pořídí
+                // snímky a report a aplikaci ukončí (viz Verification.swift).
+                .task { await VerificationRunner.runIfRequested(model: sharedViewModel) }
         }
         .windowResizability(.contentMinSize)
 
