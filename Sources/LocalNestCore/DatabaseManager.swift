@@ -78,6 +78,15 @@ public final class DatabaseManager {
         }
     }
 
+    /// Seznam existujících databází (pro stav DB v GUI seznamu projektů).
+    public func existingDatabases() -> Set<String> {
+        guard let client = try? paths.mariadbBinary(name: "mariadb", manifest: manifest) else { return [] }
+        let r = Shell.run(client, ["-S", processes.mariadbSocket, "-u", "root", "-N", "-e", "SHOW DATABASES;"])
+        guard r.ok else { return [] }
+        return Set(r.stdout.components(separatedBy: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
+    }
+
     /// Rychlá živost instance přes admin ping.
     public func ping() -> Bool {
         guard let admin = try? paths.mariadbBinary(name: "mariadb-admin", manifest: manifest) else { return false }

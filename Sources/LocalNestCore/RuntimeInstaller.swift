@@ -428,11 +428,12 @@ public final class RuntimeInstaller {
                     }
                 }
             }
-            // PHP 5.6 musí mít mcrypt (vlastní build) — lahev ho nemá a bezvatriko by padlo
+            // PHP 5.6 musí mít mcrypt (vlastní build) — lahev ho nemá a bezvatriko by padlo;
+            // hlídáme i pdo_mysql (chyběl v první verzi buildu kvůli chybějícímu configure flagu)
             if phpVersion == .v56 {
                 let modules = Shell.run(probe, ["-m"]).stdout
                 let names = modules.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-                if !names.contains("mcrypt") { return false }
+                if !names.contains("mcrypt") || !names.contains("pdo_mysql") { return false }
             }
         }
         return true

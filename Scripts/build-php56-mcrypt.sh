@@ -289,6 +289,7 @@ echo "==> configure…"
   --with-mysql-sock="$OUT/run/mysql.sock" \
   --with-mysqli=mysqlnd \
   --with-mysql=mysqlnd \
+  --with-pdo-mysql=mysqlnd \
   --with-openssl="$PREFIX_OPENSSL_4" \
   --with-pdo-dblib="$PREFIX_FREETDS" \
   --with-pdo-odbc="unixODBC,$PREFIX_UNIXODBC" \

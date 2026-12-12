@@ -39,14 +39,25 @@ echo "==> localnest exec (php + composer pod správnou verzí)…"
 $CLI exec hello56-php -- php -v | head -1 | grep -q "PHP 5.6" || fail "exec php 5.6"
 $CLI exec hello56-php -- composer --version | grep -q "Composer version 2.2" || fail "composer pod 5.6"
 $CLI exec hello-php -- composer --version | grep -q "Composer version 2.2" || fail "composer pod 8.3"
+$CLI exec hello56-php -- php -r 'exit(extension_loaded("pdo_mysql") && extension_loaded("mcrypt") ? 0 : 1);' || fail "PHP 5.6 nemá pdo_mysql/mcrypt"
 echo "OK exec + composer"
 
 echo "==> Přepnutí verze bez restartu stacku (hello-php 8.3 -> 5.6 -> 8.3)…"
 $CLI site set-php hello-php 5.6 --yes --json >/dev/null || fail "set-php switch 5.6"
-SW=$(curl -s --max-time 15 -H "Host: hello-php.localnest" "http://127.0.0.1:$PORT/index.php")
+SW=""
+for i in 1 2 3 4 5; do
+  SW=$(curl -s --max-time 15 -H "Host: hello-php.localnest" "http://127.0.0.1:$PORT/index.php")
+  case "$SW" in *"PHP 5.6"*) break;; esac
+  sleep 1
+done
 case "$SW" in *"PHP 5.6"*) ;; *) fail "po přepnutí nehlásí 5.6 ($SW)";; esac
 $CLI site set-php hello-php 8.3 --yes --json >/dev/null || fail "set-php switch zpet"
-SW2=$(curl -s --max-time 15 -H "Host: hello-php.localnest" "http://127.0.0.1:$PORT/index.php")
+SW2=""
+for i in 1 2 3 4 5; do
+  SW2=$(curl -s --max-time 15 -H "Host: hello-php.localnest" "http://127.0.0.1:$PORT/index.php")
+  case "$SW2" in *"PHP 8.3"*) break;; esac
+  sleep 1
+done
 case "$SW2" in *"PHP 8.3"*) ;; *) fail "po přepnutí zpět nehlásí 8.3 ($SW2)";; esac
 echo "OK přepnutí bez restartu"
 

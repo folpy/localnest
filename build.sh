@@ -17,7 +17,7 @@ swiftc -swift-version 5 -parse-as-library \
   -target arm64-apple-macosx14.0 \
   -sdk "$SDK" \
   -O \
-  -framework AppKit \
+  -framework AppKit -framework ServiceManagement \
   -o "$APP_BUNDLE/Contents/MacOS/LocalNest" \
   Sources/LocalNestCore/*.swift Sources/LocalNest/*.swift
 

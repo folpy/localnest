@@ -134,24 +134,30 @@ public enum ConfigGenerator {
     }
 
     public static func phpIniContent(paths: AppPaths, version: PhpVersion,
-                                     extensionDir: String, enableIntl: Bool) -> String {
+                                     extensionDir: String, enabledShared: [String],
+                                     memory: String = "512M", upload: String = "256M",
+                                     timeSeconds: Int = 300) -> String {
         let pool = "php" + version.rawValue.replacingOccurrences(of: ".", with: "")
         var lines = [
             "; vygenerováno aplikací LocalNest — needitovat ručně",
             "extension_dir = \"\(extensionDir)\"",
-            "memory_limit = 512M",
-            "max_execution_time = 300",
-            "max_input_time = 300",
-            "post_max_size = 256M",
-            "upload_max_filesize = 256M",
+            "memory_limit = \(memory)",
+            "max_execution_time = \(timeSeconds)",
+            "max_input_time = \(timeSeconds)",
+            "post_max_size = \(upload)",
+            "upload_max_filesize = \(upload)",
             "display_errors = On",
             "display_startup_errors = On",
             "log_errors = On",
             "error_log = \(paths.logs)/\(pool)-error.log",
             "date.timezone = Europe/Prague",
-            "zend_extension = \"\(extensionDir)/opcache.so\"",
         ]
-        if enableIntl { lines.append("extension = intl.so") }
+        if enabledShared.contains("opcache") {
+            lines.append("zend_extension = \"\(extensionDir)/opcache.so\"")
+        }
+        for ext in enabledShared where ext != "opcache" {
+            lines.append("extension = \(ext).so")
+        }
         // Vlastní build PHP 5.6: optimalizátor OPcache padá při zápisu do sdílené
         // paměti (SIGBUS v zend_block_optimization, ověřeno crash reportem) —
         // pro 5.6 se optimalizační průchody vypínají, cache zůstává zapnutá.
@@ -184,7 +190,7 @@ public enum ConfigGenerator {
     // MARK: - zápis na disk
 
     public static func writeAll(paths: AppPaths, projects: [Project], httpPort: Int,
-                                mariadbPort: Int, fpmMode: FpmMode,
+                                mariadbPort: Int, settings: Settings,
                                 phpVersions: [PhpVersion],
                                 phpExtensionDirs: [PhpVersion: String],
                                 mariadbBasedir: String) throws {
@@ -207,12 +213,20 @@ public enum ConfigGenerator {
         }
         for version in phpVersions {
             let pool = "php" + version.rawValue.replacingOccurrences(of: ".", with: "")
-            try write(fpmConfig(paths: paths, version: version, mode: fpmMode) + "\n",
+            try write(fpmConfig(paths: paths, version: version, mode: settings.fpmMode) + "\n",
                       "run/\(pool)-fpm.conf")
             if let extDir = phpExtensionDirs[version] {
-                let intlExists = fm.fileExists(atPath: (extDir as NSString).appendingPathComponent("intl.so"))
+                // zapnutá sdílená rozšíření: explicitní volba z nastavení, jinak výchozí
+                // opcache+intl — vždy jen ta, jejichž .so v adresáři skutečně existuje
+                let candidates = settings.enabledExtensions[version.rawValue] ?? ["opcache", "intl"]
+                let enabled = candidates.filter {
+                    fm.fileExists(atPath: (extDir as NSString).appendingPathComponent("\($0).so"))
+                }
                 try write(phpIniContent(paths: paths, version: version, extensionDir: extDir,
-                                        enableIntl: intlExists),
+                                        enabledShared: enabled,
+                                        memory: settings.memoryPreset.rawValue,
+                                        upload: settings.uploadPreset.rawValue,
+                                        timeSeconds: settings.timePreset.seconds),
                           "run/\(pool).ini")
             }
         }

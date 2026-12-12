@@ -136,7 +136,7 @@ public final class LocalNestEngine {
         }
         try ConfigGenerator.writeAll(
             paths: paths, projects: projects, httpPort: ports.http,
-            mariadbPort: ports.mariadb, fpmMode: store.loadSettings().fpmMode,
+            mariadbPort: ports.mariadb, settings: store.loadSettings(),
             phpVersions: Array(extDirs.keys).sorted(), phpExtensionDirs: extDirs,
             mariadbBasedir: try database.basedir())
     }
@@ -357,6 +357,136 @@ public final class LocalNestEngine {
             "export LOCALNEST_PHP_VERSION=\"\(project.phpVersion.rawValue)\"",
             "export LOCALNEST_HOST=\"\(project.host)\"",
         ]
+    }
+
+    // MARK: - nastavení z GUI (jen výběr hodnot, §10.7)
+
+    public func updateSettings(_ mutate: (inout Settings) -> Void) throws {
+        var settings = store.loadSettings()
+        mutate(&settings)
+        try store.saveSettings(settings)
+    }
+
+    /// Zastaví a znovu nastartuje všechny FPM pooly (pro změny php.ini / režimu poolu).
+    public func restartFpmPools() throws {
+        for version in installedPhpVersions() { try? processes.stopFpm(version: version) }
+        for version in installedPhpVersions() { try processes.startFpm(version: version) }
+    }
+
+    private func reloadAllowingPoolRestart(extraRoots: [String] = []) throws {
+        let projects = try loadAll(extraRoots: extraRoots)
+        try regenerateConfigs(projects: projects)
+        if nginxRunning() {
+            for version in installedPhpVersions() where fpmRunning(version) {
+                try? processes.stopFpm(version: version)
+            }
+            try reloadIfRunning(projects: projects)
+        }
+    }
+
+    public func setFpmMode(_ mode: FpmMode) throws {
+        try updateSettings { $0.fpmMode = mode }
+        try reloadAllowingPoolRestart()
+    }
+
+    public func setPhpProfile(memory: MemoryPreset, upload: UploadPreset, time: TimePreset) throws {
+        try updateSettings {
+            $0.memoryPreset = memory; $0.uploadPreset = upload; $0.timePreset = time
+        }
+        try reloadAllowingPoolRestart()
+    }
+
+    /// Sdílená rozšíření (.so) dostupná pro danou verzi — zjištěno ze stromu verze.
+    public func availableSharedExtensions(version: PhpVersion) -> [String] {
+        guard let extDir = try? phpExtensionDir(version: version),
+              let items = try? FileManager.default.contentsOfDirectory(atPath: extDir) else { return [] }
+        return items.filter { $0.hasSuffix(".so") }.map { String($0.dropLast(3)) }.sorted()
+    }
+
+    /// Zapnutá sdílená rozšíření pro verzi (výchozí opcache+intl, pokud existují).
+    public func enabledSharedExtensions(version: PhpVersion) -> [String] {
+        let settings = store.loadSettings()
+        if let saved = settings.enabledExtensions[version.rawValue] { return saved }
+        return availableSharedExtensions(version: version).filter { ["opcache", "intl"].contains($0) }
+    }
+
+    public func setEnabledExtensions(version: PhpVersion, enabled: [String]) throws {
+        try updateSettings { $0.enabledExtensions[version.rawValue] = enabled }
+        try reloadAllowingPoolRestart()
+    }
+
+    /// Nastavení portů z GUI pickeru. HTTP se projeví reloadem Nginxu,
+    /// MariaDB vyžaduje restart instance (proběhne automaticky, pokud běží).
+    public func setPorts(http: Int, mariadb: Int) throws {
+        let before = store.loadSettings()
+        try updateSettings {
+            $0.httpPort = http; $0.mariadbPort = mariadb
+        }
+        _ = try resolvePorts()
+        let after = store.loadSettings()
+        let projects = try loadAll()
+        try regenerateConfigs(projects: projects)
+        if nginxRunning() { try processes.reloadNginx() }
+        let mariadbWasRunning = processes.statusAll(phpVersions: [])
+            .first { $0.name == "mariadb" }?.running ?? false
+        if mariadbWasRunning, before.mariadbPort != after.mariadbPort {
+            try processes.stopMariaDB()
+            try processes.startMariaDB()
+            guard database.ping() else {
+                throw LocalNestError.serviceFailed("MariaDB po změně portu neodpovídá")
+            }
+        }
+    }
+
+    public struct ProjectDbInfo: Codable {
+        public var host: String
+        public var port: Int
+        public var socket: String
+        public var database: String
+        public var user: String
+        public var password: String
+    }
+
+    /// Údaje k DB projektu pro detail v GUI (zobrazení jen pro čtení + kopírování, §10.7).
+    public func projectDbInfo(projectId: String, extraRoots: [String] = []) throws -> ProjectDbInfo {
+        let projects = try loadAll(extraRoots: extraRoots)
+        guard let project = projects.first(where: { $0.id == projectId }) else {
+            throw LocalNestError.serviceFailed("Projekt '\(projectId)' nenalezen")
+        }
+        let settings = store.loadSettings()
+        let secrets = store.loadSecrets()
+        return ProjectDbInfo(
+            host: "127.0.0.1", port: settings.mariadbPort ?? 3306,
+            socket: processes.mariadbSocket,
+            database: project.database.name, user: project.database.user,
+            password: secrets[project.id] ?? "")
+    }
+
+    /// Změna frameworku projektu (picker v GUI) + reload konfigurace.
+    @discardableResult
+    public func setFramework(projectId: String, framework: FrameworkType,
+                             extraRoots: [String] = []) throws -> Project {
+        try mutateProject(projectId: projectId, extraRoots: extraRoots) { $0.framework = framework }
+    }
+
+    /// Změna docrootu projektu (picker kandidátů v GUI) + reload konfigurace.
+    @discardableResult
+    public func setDocroot(projectId: String, docroot: String,
+                           extraRoots: [String] = []) throws -> Project {
+        try mutateProject(projectId: projectId, extraRoots: extraRoots) { $0.docroot = docroot }
+    }
+
+    @discardableResult
+    private func mutateProject(projectId: String, extraRoots: [String],
+                               apply: (inout Project) -> Void) throws -> Project {
+        var projects = try loadAll(extraRoots: extraRoots)
+        guard let index = projects.firstIndex(where: { $0.id == projectId }) else {
+            throw LocalNestError.serviceFailed("Projekt '\(projectId)' nenalezen")
+        }
+        apply(&projects[index])
+        try store.saveProjects(projects)
+        try reloadIfRunning(projects: projects)
+        return projects[index]
     }
 
     // MARK: - porty

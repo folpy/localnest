@@ -1,0 +1,280 @@
+import SwiftUI
+import AppKit
+
+// Detail projektu: verze/framework/docroot jen výběrem, DB údaje jen kopírováním,
+// logy s živým náhledem, otevírání složky/editoru/terminálu výběrem aplikace.
+
+struct ProjectDetailView: View {
+    let model: MainViewModel
+    let project: Project
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                headerSection
+                Divider()
+                configurationSection
+                Divider()
+                databaseSection
+                Divider()
+                openSection
+                Divider()
+                logsSection
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onDisappear { model.stopLogTimer() }
+    }
+
+    private var headerSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Text(project.id)
+                    .font(.title2.weight(.semibold))
+                Spacer()
+                Button("Otevřít web") { model.openProjectUrl(project) }
+                    .disabled(model.httpPort == nil)
+                if let port = model.httpPort {
+                    Text("http://\(project.host):\(port)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
+            }
+            Text(project.path)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+        }
+    }
+
+    private var configurationSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Nastavení projektu")
+                .font(.headline)
+
+            HStack {
+                Text("PHP verze")
+                    .frame(width: 120, alignment: .leading)
+                Picker("PHP verze", selection: Binding(
+                    get: { project.phpVersion },
+                    set: { model.setPhpVersion(projectId: project.id, version: $0) }
+                )) {
+                    ForEach(PhpVersion.allCases, id: \.self) { version in
+                        Text(version.label + (model.installedPhpVersions.contains(version) ? "" : " (nenainstalováno)"))
+                            .tag(version)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 220)
+                .disabled(model.busy)
+                if !model.installedPhpVersions.contains(project.phpVersion) {
+                    Text("Verze není nainstalovaná — po výběru se nainstaluje")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+                Spacer()
+            }
+
+            HStack {
+                Text("Framework")
+                    .frame(width: 120, alignment: .leading)
+                Picker("Framework", selection: Binding(
+                    get: { project.framework },
+                    set: { model.setFramework(projectId: project.id, framework: $0) }
+                )) {
+                    ForEach(FrameworkType.allCases, id: \.self) { framework in
+                        Text(framework.label).tag(framework)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 220)
+                .disabled(model.busy)
+                Spacer()
+            }
+
+            HStack {
+                Text("Docroot")
+                    .frame(width: 120, alignment: .leading)
+                Picker("Docroot", selection: Binding(
+                    get: { project.docroot },
+                    set: { model.setDocroot(projectId: project.id, docroot: $0) }
+                )) {
+                    ForEach(model.docrootCandidates(project: project), id: \.self) { candidate in
+                        Text(candidate == "." ? "Kořen projektu" : candidate).tag(candidate)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 220)
+                .disabled(model.busy)
+                Button("Jiná složka…") { model.chooseDocrootFolder(project: project) }
+                    .disabled(model.busy)
+                Spacer()
+            }
+        }
+    }
+
+    private var databaseSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Databáze")
+                .font(.headline)
+
+            HStack {
+                Text("Instance")
+                    .frame(width: 120, alignment: .leading)
+                Picker("Instance MariaDB", selection: Binding(
+                    get: { project.database.instance },
+                    set: { _ in }
+                )) {
+                    Text("default-11.4 (výchozí)").tag("default-11.4")
+                    Text("Izolovaná 10.11 (přijde ve Fázi 4)").tag("isolated-10.11")
+                        .disabled(true)
+                }
+                .labelsHidden()
+                .frame(width: 260)
+                Spacer()
+            }
+
+            if let info = model.detailDbInfo {
+                dbRow("Databáze", info.database)
+                dbRow("Uživatel", info.user)
+                HStack(spacing: 8) {
+                    Text("Heslo")
+                        .frame(width: 120, alignment: .leading)
+                        .foregroundStyle(.secondary)
+                    Text(model.showPassword ? info.password : "••••••••••••")
+                        .font(.system(.body, design: .monospaced))
+                    Button("Zobrazit") { model.showPassword.toggle() }
+                        .buttonStyle(.borderless)
+                    Spacer()
+                    Button("Kopírovat heslo") { model.copyToClipboard(info.password) }
+                }
+                dbRow("Host a port", "127.0.0.1:\(info.port)")
+                dbRow("Socket", info.socket)
+                HStack(spacing: 8) {
+                    Button("Kopírovat všechny údaje") {
+                        model.copyToClipboard("""
+                        Host: \(info.host)
+                        Port: \(info.port)
+                        Socket: \(info.socket)
+                        Databáze: \(info.database)
+                        Uživatel: \(info.user)
+                        Heslo: \(info.password)
+                        """)
+                    }
+                    Spacer()
+                    dbStateText
+                }
+            } else {
+                Text("Údaje se načítají…")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var dbStateText: some View {
+        let mariadbRunning = model.services.first { $0.name == "mariadb" }?.running ?? false
+        if !mariadbRunning {
+            return Text("MariaDB neběží").font(.caption).foregroundStyle(.secondary)
+        } else if model.databasesExisting.contains(project.database.name) {
+            return Text("Databáze existuje").font(.caption).foregroundStyle(.green)
+        } else {
+            return Text("Databáze zatím nebyla vytvořena (vznikne při startu)") .font(.caption).foregroundStyle(.orange)
+        }
+    }
+
+    private func dbRow(_ label: String, _ value: String) -> some View {
+        HStack(spacing: 8) {
+            Text(label)
+                .frame(width: 120, alignment: .leading)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.system(.body, design: .monospaced))
+                .textSelection(.enabled)
+            Spacer()
+            Button("Kopírovat") { model.copyToClipboard(value) }
+                .buttonStyle(.borderless)
+        }
+    }
+
+    private var openSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Otevřít")
+                .font(.headline)
+
+            HStack(spacing: 8) {
+                Button("Otevřít složku projektu") { model.openProjectFolder(project) }
+                Spacer()
+            }
+
+            HStack(spacing: 8) {
+                Text("Editor")
+                    .frame(width: 120, alignment: .leading)
+                Picker("Editor", selection: Binding(
+                    get: { model.editorAppName },
+                    set: { model.editorAppName = $0 }
+                )) {
+                    ForEach(model.detectedApps, id: \.path) { app in
+                        Text(app.name).tag(app.name)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 220)
+                Button("Otevřít v editoru") { model.openWithApp(model.editorAppName, folderPath: project.path) }
+                Spacer()
+            }
+
+            HStack(spacing: 8) {
+                Text("Terminál")
+                    .frame(width: 120, alignment: .leading)
+                Picker("Terminál", selection: Binding(
+                    get: { model.terminalAppName },
+                    set: { model.terminalAppName = $0 }
+                )) {
+                    ForEach(model.detectedApps, id: \.path) { app in
+                        Text(app.name).tag(app.name)
+                    }
+                }
+                .labelsHidden()
+                .frame(width: 220)
+                Button("Otevřít terminál") { model.openWithApp(model.terminalAppName, folderPath: project.path) }
+                Spacer()
+            }
+        }
+    }
+
+    private var logsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text("Logy")
+                    .font(.headline)
+                Picker("Druh logu", selection: Binding(
+                    get: { model.logKind },
+                    set: { model.logKind = $0; model.reloadLog() }
+                )) {
+                    Text("Přístup").tag("access")
+                    Text("Chyby").tag("error")
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 180)
+                .labelsHidden()
+                Spacer()
+                Button("Obnovit") { model.reloadLog() }
+                Button("Složka logů") { model.openLogsFolder() }
+            }
+            ScrollView {
+                Text(model.logText.isEmpty ? "(log je prázdný)" : model.logText)
+                    .font(.system(.caption, design: .monospaced))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .textSelection(.enabled)
+                    .padding(8)
+            }
+            .frame(height: 220)
+            .background(Color(nsColor: .controlBackgroundColor))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            Text("Živý náhled — obnovuje se každé 2 sekundy.")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+        }
+    }
+}

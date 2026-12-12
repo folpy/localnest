@@ -62,6 +62,25 @@ public enum FpmMode: String, Codable, CaseIterable {
     }
 }
 
+/// Předvolba paměťového limitu PHP — v GUI dropdown, nikdy psané číslo (§10.7).
+public enum MemoryPreset: String, Codable, CaseIterable {
+    case m256 = "256M", m512 = "512M", g1 = "1G"
+    public var label: String { rawValue }
+}
+
+/// Předvolba limitu nahrávání (upload/post) — dropdown v GUI (§10.7).
+public enum UploadPreset: String, Codable, CaseIterable {
+    case m64 = "64M", m256 = "256M", g1 = "1G"
+    public var label: String { rawValue }
+}
+
+/// Předvolba časového limitu běhu skriptu — dropdown v GUI (§10.7).
+public enum TimePreset: String, Codable, CaseIterable {
+    case s60 = "60", s300 = "300", s900 = "900"
+    public var label: String { "\(rawValue) s" }
+    public var seconds: Int { Int(rawValue) ?? 300 }
+}
+
 /// Databázové přiřazení projektu. Heslo se v projektu nikdy neukládá (§8).
 public struct DatabaseAssignment: Codable, Equatable {
     public var instance: String

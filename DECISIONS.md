@@ -386,3 +386,46 @@ ověření okna proto proběhlo přes běžící proces a bundle metadata. Pro
 pořídí uživatel.
 
 **Další krok až po schválení uživatele: Fáze 3.**
+
+---
+
+## 14. Fáze 3 — GUI hotové v kódu, vizuální kontrola čeká na oprávnění (12. 12. 2026)
+
+Po schválení přejmenování vzniklo plné GUI (SwiftUI, vzor Lumichat, bez
+`@State` maker, české texty):
+
+- **Hlavní okno:** záhlaví se skutečným stavem služeb (periodická kontrola podle
+  PID/identity procesu, ne „předstíraný“ stav), Start/Stop/Restart, seznam
+  projektů (62) s vyhledáváním (jediné povolené textové pole v aplikaci),
+  PHP verze jako dropdown přímo v řádku, framework a stav DB (připravena/chybí
+  podle skutečného dotazu do MariaDB).
+- **Detail projektu:** PHP verze, framework a docroot pickery (docroot kandidáti
+  + výběr jiné složky dialogem), DB údaje jen pro čtení s kopírováním (heslo
+  zakryté, tlačítko Zobrazit), instance picker (izolovaná 10.11 zatím disabled —
+  přijde ve Fázi 4), logy s živým náhledem (2 s), otevírání složky a výběr
+  editoru/terminálu z detekovaných aplikací v `/Applications`.
+- **Nastavení:** kořenové složky (dialog „Přidat složku…“ + Odebrat), porty
+  HTTP/MariaDB (dropdown předvoleb + detekované volné; změna MariaDB portu
+  restartuje instanci), start při přihlášení (SMAppService; plně funkční pro
+  aplikaci v `/Applications`), auto-start služeb přepínačem, režim FPM poolů,
+  limity PHP (paměť/upload/čas — dropdowny předvoleb), správa PHP verzí
+  (instalovat/odebrat včetně velikosti a potvrzovacího dialogu), zaškrtávací
+  seznam sdílených rozšíření per verze, umístění dat (standardní/jiná složka
+  dialogem; přesun dat proběhne při restartu aplikace).
+- **Menu bar:** skutečný stav služeb + Start/Stop/Restart, otevření okna a nastavení.
+
+Kódové ověření: `run_tests.sh` 60/60 (nové testy: legacy settings.json, limity
+v php.ini, migrace hostů), oba smoke testy zelené, `grep TextField` v GUI =
+pouze vyhledávání projektů (pravidlo §10.7 drženo i v detailu a nastavení).
+
+**Oprava k §12 (pdo_mysql):** u vlastního buildu PHP 5.6 se při Fázi 3 zjistilo,
+že chybí `pdo_mysql` (v build skriptu chyběl flag `--with-pdo-mysql=mysqlnd`).
+Skript opraven, PHP 5.6 přebuilděno a smokeTest nyní pro 5.6 hlídá kromě mcrypt
+i pdo_mysql. `ps16`/`bezvatriko` přes pdo_mysql nešly (používají mysqli), proto
+to při jejich ověření nebylo vidět — profil §10.5 ale pdo_mysql vyžaduje.
+
+**Blokace vizuální kontroly (§10.8):** screenshoty v agentí session blokuje TCC
+oprávnění (Screen Recording / Accessibility). Detail v `docs/UX-KONTROLA.md`.
+Fáze 3 se proto zatím neprohlašuje za hotovou: po udělení oprávnění uživatelem
+agent pořídí screenshoty všech obrazovek a stavů, projde checklist a teprve pak
+je fáze uzavřená. Další je Fáze 4.

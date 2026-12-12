@@ -71,13 +71,19 @@ public func runAllTests() -> Int32 {
     check("golden site conf", trimmed(site) == trimmed(golden("hello-php.conf")), "\n--- generováno ---\n\(site)\n--- golden ---\n\(golden("hello-php.conf"))")
     check("golden fpm conf", trimmed(fpm) == trimmed(golden("php83-fpm.conf")), "\n--- generováno ---\n\(fpm)\n--- golden ---\n\(golden("php83-fpm.conf"))")
     check("fpm socket cesta", socket == "/tmp/localnest-golden/run/php83.sock")
+    let ini83 = ConfigGenerator.phpIniContent(paths: paths, version: .v83, extensionDir: "/tmp/ext",
+                                              enabledShared: ["opcache", "intl"], memory: "1G", upload: "64M", timeSeconds: 60)
+    check("php.ini limity z profilu", ini83.contains("memory_limit = 1G") && ini83.contains("upload_max_filesize = 64M") && ini83.contains("max_execution_time = 60"))
+    check("php.ini rozšíření z výběru", ini83.contains("extension = intl.so") && ini83.contains("zend_extension"))
+    let ini56 = ConfigGenerator.phpIniContent(paths: paths, version: .v56, extensionDir: "/tmp/ext", enabledShared: [])
+    check("php.ini 5.6 optimization_level=0", ini56.contains("opcache.optimization_level=0"))
 
     print("== zápis konfigurací na disk ==")
     let tmpBase = (NSTemporaryDirectory() as NSString).appendingPathComponent("localnest-tests-\(UUID().uuidString)")
     let tmpPaths = AppPaths(base: tmpBase)
     do {
         try ConfigGenerator.writeAll(paths: tmpPaths, projects: [hello], httpPort: 18080,
-                                     mariadbPort: 13306, fpmMode: .dynamic, phpVersions: [.v83],
+                                     mariadbPort: 13306, settings: Settings(), phpVersions: [.v83],
                                      phpExtensionDirs: [.v83: "/tmp/ext"], mariadbBasedir: "/tmp/mariadb")
         let main = try String(contentsOfFile: tmpPaths.run + "/nginx.conf", encoding: .utf8)
         let maria = try String(contentsOfFile: tmpPaths.run + "/mariadb.cnf", encoding: .utf8)
@@ -97,6 +103,11 @@ public func runAllTests() -> Int32 {
         let loadedProjects = store.loadProjects()
         let loadedSettings = store.loadSettings()
         let loadedSecrets = store.loadSecrets()
+        // tolerantní dekódování starého settings.json (bez nových klíčů Fáze 3)
+        let legacyJSON = "{\"httpPort\":8081,\"mariadbPort\":13306,\"rootFolders\":[\"/tmp/x\"],\"fpmMode\":\"dynamic\",\"startOnLogin\":false}"
+        let legacy = try? JSONDecoder().decode(Settings.self, from: Data(legacyJSON.utf8))
+        check("legacy settings zachová porty a doplní výchozí limity",
+              legacy?.httpPort == 8081 && legacy?.mariadbPort == 13306 && legacy?.memoryPreset == .m512 && legacy?.autoStartServices == false)
         check("registry roundtrip projekty", loadedProjects == [hello])
         check("registry roundtrip nastavení", loadedSettings.httpPort == 8080 && loadedSettings.mariadbPort == 13306)
         check("heslo stabilní po uložení", loadedSecrets["hello-php"] == password)
@@ -170,7 +181,7 @@ public func runAllTests() -> Int32 {
         let engine = LocalNestEngine(paths: enginePaths, manifest: manifest)
         let projDir = (tmpBase as NSString).appendingPathComponent("proj")
         let tmpProject = Project(id: "tmpproj", path: projDir, docroot: ".", framework: .generic,
-                                 phpVersion: .v83, host: "tmpproj.localnest",
+                                 phpVersion: .v83, host: "tmpproj.localdev",
                                  database: DatabaseAssignment(instance: "default-11.4", name: "localnest_tmpproj", user: "localnest_tmpproj"))
         do {
             try FileManager.default.createDirectory(atPath: projDir, withIntermediateDirectories: true)
@@ -179,6 +190,7 @@ public func runAllTests() -> Int32 {
             let updated = try engine.setPhpVersion(projectId: "tmpproj", version: .v74, installIfNeeded: false)
             check("setPhpVersion aktualizuje registr", updated.phpVersion == .v74 &&
                   RegistryStore(paths: enginePaths).loadProjects().first?.phpVersion == .v74)
+            check("migrace hosta .localdev → .localnest při načtení", updated.host == "tmpproj.localnest")
             let versionFile = try String(contentsOfFile: (projDir as NSString).appendingPathComponent(".php-version"), encoding: .utf8)
             check(".php-version zapsán", versionFile.trimmingCharacters(in: .whitespacesAndNewlines) == "7.4")
             try engine.ensureShims()

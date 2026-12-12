@@ -9,11 +9,41 @@ public struct Settings: Codable, Equatable {
     public var rootFolders: [String]
     public var fpmMode: FpmMode
     public var startOnLogin: Bool
+    public var memoryPreset: MemoryPreset
+    public var uploadPreset: UploadPreset
+    public var timePreset: TimePreset
+    /// Spouštět služby automaticky po startu aplikace (výchozí vypnuto, §17 zadání).
+    public var autoStartServices: Bool
+    /// Zapnutá sdílená rozšíření per verze PHP (klíč = verze, hodnoty = jména .so bez přípony).
+    /// Když pro verzi chybí záznam, platí výchozí: opcache + intl, pokud existují.
+    public var enabledExtensions: [String: [String]]
 
     public init(httpPort: Int? = nil, httpsPort: Int? = nil, mariadbPort: Int? = nil,
-                rootFolders: [String] = [], fpmMode: FpmMode = .dynamic, startOnLogin: Bool = false) {
+                rootFolders: [String] = [], fpmMode: FpmMode = .dynamic, startOnLogin: Bool = false,
+                memoryPreset: MemoryPreset = .m512, uploadPreset: UploadPreset = .m256,
+                timePreset: TimePreset = .s300, autoStartServices: Bool = false,
+                enabledExtensions: [String: [String]] = [:]) {
         self.httpPort = httpPort; self.httpsPort = httpsPort; self.mariadbPort = mariadbPort
         self.rootFolders = rootFolders; self.fpmMode = fpmMode; self.startOnLogin = startOnLogin
+        self.memoryPreset = memoryPreset; self.uploadPreset = uploadPreset; self.timePreset = timePreset
+        self.autoStartServices = autoStartServices; self.enabledExtensions = enabledExtensions
+    }
+
+    /// Toleruje starší settings.json bez nových klíčů (doplní výchozí hodnoty,
+    /// uložené porty a složky zachová).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        httpPort = try c.decodeIfPresent(Int.self, forKey: .httpPort)
+        httpsPort = try c.decodeIfPresent(Int.self, forKey: .httpsPort)
+        mariadbPort = try c.decodeIfPresent(Int.self, forKey: .mariadbPort)
+        rootFolders = try c.decodeIfPresent([String].self, forKey: .rootFolders) ?? []
+        fpmMode = try c.decodeIfPresent(FpmMode.self, forKey: .fpmMode) ?? .dynamic
+        startOnLogin = try c.decodeIfPresent(Bool.self, forKey: .startOnLogin) ?? false
+        memoryPreset = try c.decodeIfPresent(MemoryPreset.self, forKey: .memoryPreset) ?? .m512
+        uploadPreset = try c.decodeIfPresent(UploadPreset.self, forKey: .uploadPreset) ?? .m256
+        timePreset = try c.decodeIfPresent(TimePreset.self, forKey: .timePreset) ?? .s300
+        autoStartServices = try c.decodeIfPresent(Bool.self, forKey: .autoStartServices) ?? false
+        enabledExtensions = try c.decodeIfPresent([String: [String]].self, forKey: .enabledExtensions) ?? [:]
     }
 }
 

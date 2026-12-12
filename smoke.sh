@@ -24,7 +24,14 @@ PORT=$(python3 -c "import json;print(json.load(open('build/smoke-status.json'))[
 SOCK=$(python3 -c "import json;print(json.load(open('build/smoke-status.json'))['mariadbSocket'])")
 
 echo "==> Testuji fixture projekt (Host: hello-php.localnest)…"
-OUT=$(curl -s --max-time 15 -H "Host: hello-php.localnest" "http://127.0.0.1:$PORT/index.php")
+# zajistit známý stav (předchozí přerušený běh mohl hello-php nechat na 5.6) + retry po reloadu
+$CLI site set-php hello-php 8.3 --yes --json >/dev/null 2>&1 || true
+OUT=""
+for i in 1 2 3 4 5; do
+  OUT=$(curl -s --max-time 15 -H "Host: hello-php.localnest" "http://127.0.0.1:$PORT/index.php")
+  case "$OUT" in *"PHP 8.3"*) break;; esac
+  sleep 1
+done
 echo "$OUT"
 case "$OUT" in
   *"LocalNest fixture PHP 8.3"*"intl=1"*"mysqli=1"*"opcache=1"*) ;;

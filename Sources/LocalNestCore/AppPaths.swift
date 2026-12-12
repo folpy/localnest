@@ -14,9 +14,21 @@ public struct AppPaths {
             self.base = env
         } else {
             let home = FileManager.default.homeDirectoryForCurrentUser.path
-            let newBase = (home as NSString).appendingPathComponent("Library/Application Support/LocalNest")
-            self.base = newBase
-            Self.migrateLegacyDataIfNeeded(newBase: newBase)
+            let standardBase = (home as NSString).appendingPathComponent("Library/Application Support/LocalNest")
+            // Uživatelské umístění dat z GUI nastavení (volba jen složkou, §10.7).
+            // Klíč v UserDefaults čte i ViewModel — musí zůstat stejný.
+            if let custom = UserDefaults.standard.string(forKey: "LocalNestDataLocation"),
+               !custom.isEmpty, custom != standardBase {
+                self.base = custom
+                if FileManager.default.fileExists(atPath: standardBase) {
+                    Self.moveDataDirectory(from: standardBase, to: custom, reason: "změna umístění dat v nastavení")
+                } else {
+                    Self.migrateLegacyDataIfNeeded(newBase: custom)
+                }
+            } else {
+                self.base = standardBase
+                Self.migrateLegacyDataIfNeeded(newBase: standardBase)
+            }
         }
     }
 
@@ -25,20 +37,30 @@ public struct AppPaths {
     /// (stejný disk, bez kopírování a bez ztráty runtime/DB/registru).
     /// Když nová složka už existuje, nic se neděje (stará zůstává nedotčená).
     static func migrateLegacyDataIfNeeded(newBase: String) {
-        let fm = FileManager.default
-        let home = fm.homeDirectoryForCurrentUser.path
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
         let oldBase = (home as NSString).appendingPathComponent("Library/Application Support/LocalDev")
+        moveDataDirectory(from: oldBase, to: newBase, reason: "migrace LocalDev → LocalNest")
+    }
+
+    static func moveDataDirectory(from oldBase: String, to newBase: String, reason: String) {
+        let fm = FileManager.default
         guard fm.fileExists(atPath: oldBase), !fm.fileExists(atPath: newBase) else { return }
         do {
+            try fm.createDirectory(atPath: (newBase as NSString).deletingLastPathComponent,
+                                   withIntermediateDirectories: true)
             try fm.moveItem(atPath: oldBase, toPath: newBase)
             let stamp = ISO8601DateFormatter().string(from: Date())
-            let message = "[\(stamp)] Migrace dat LocalDev → LocalNest: přesunuto \(oldBase) → \(newBase)\n"
-            try? message.write(toFile: (newBase as NSString).appendingPathComponent("migration.log"),
-                               atomically: true, encoding: .utf8)
+            let message = "[\(stamp)] \(reason): přesunuto \(oldBase) → \(newBase)\n"
+            let logPath = (newBase as NSString).appendingPathComponent("migration.log")
+            if let existing = try? String(contentsOfFile: logPath, encoding: .utf8) {
+                try? (existing + message).write(toFile: logPath, atomically: true, encoding: .utf8)
+            } else {
+                try? message.write(toFile: logPath, atomically: true, encoding: .utf8)
+            }
             FileHandle.standardError.write(Data(message.utf8))
         } catch {
             FileHandle.standardError.write(Data(
-                "LocalNest: migraci dat ze složky LocalDev se nepodařilo provést (\(error)). Aplikace pokračuje s prázdnou novou složkou; stará data zůstala na místě.\n".utf8))
+                "LocalNest: přesun dat se nepodařilo provést (\(error)). Stará data zůstala na místě \(oldBase).\n".utf8))
         }
     }
 

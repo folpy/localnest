@@ -1,0 +1,224 @@
+import SwiftUI
+import AppKit
+
+// Nastavení aplikace — výhradně výběrové prvky (§10.7): přepínače, pickery
+// a systémové dialogy. Žádné textové pole pro nastavení v této obrazovce není.
+
+struct SettingsView: View {
+    let model: MainViewModel
+
+    var body: some View {
+        Form {
+            servicesSection
+            portsSection
+            limitsSection
+            phpSection
+            foldersSection
+        }
+        .formStyle(.grouped)
+        .onAppear { model.refreshLight() }
+        .confirmationDialog(
+            "Odebrat PHP \(model.pendingRemoveVersion?.rawValue ?? "")?",
+            isPresented: Binding(
+                get: { model.pendingRemoveVersion != nil },
+                set: { if !$0 { model.pendingRemoveVersion = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Odebrat verzi", role: .destructive) {
+                if let version = model.pendingRemoveVersion {
+                    model.removePhp(version: version)
+                }
+                model.pendingRemoveVersion = nil
+            }
+            Button("Zrušit", role: .cancel) { model.pendingRemoveVersion = nil }
+        } message: {
+            Text("Adresář verze na disku se smaže. Projekty na ní přiřazené bude potřeba přepnout na jinou verzi.")
+        }
+    }
+
+    private var servicesSection: some View {
+        Section("Služby") {
+            Toggle("Spouštět LocalNest při přihlášení", isOn: Binding(
+                get: { model.startOnLogin },
+                set: { model.setStartOnLogin($0) }
+            ))
+            Toggle("Spouštět služby automaticky po startu aplikace", isOn: Binding(
+                get: { model.settings.autoStartServices },
+                set: { model.setAutoStartServices($0) }
+            ))
+            Picker("Režim PHP-FPM poolů", selection: Binding(
+                get: { model.settings.fpmMode },
+                set: { model.setFpmMode($0) }
+            )) {
+                ForEach(FpmMode.allCases, id: \.self) { mode in
+                    Text(mode.label).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .disabled(model.busy)
+        }
+    }
+
+    private var portsSection: some View {
+        Section("Porty") {
+            Picker("HTTP port", selection: Binding(
+                get: { model.httpPort ?? PortPicker.httpPresets[0] },
+                set: { model.setPorts(http: $0, mariadb: model.mariadbPort ?? PortPicker.mariadbPresets[0]) }
+            )) {
+                ForEach(model.portOptions(presets: PortPicker.httpPresets, current: model.httpPort), id: \.self) { port in
+                    Text("\(port)").tag(port)
+                }
+            }
+            .disabled(model.busy)
+            Picker("Port MariaDB", selection: Binding(
+                get: { model.mariadbPort ?? PortPicker.mariadbPresets[0] },
+                set: { model.setPorts(http: model.httpPort ?? PortPicker.httpPresets[0], mariadb: $0) }
+            )) {
+                ForEach(model.portOptions(presets: PortPicker.mariadbPresets, current: model.mariadbPort), id: \.self) { port in
+                    Text("\(port)").tag(port)
+                }
+            }
+            .disabled(model.busy)
+            Text("Nabízí se jen předvolby a právě volné porty. Změna portu MariaDB restartuje databázovou službu.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var limitsSection: some View {
+        Section("Limity PHP") {
+            Picker("Paměť (memory_limit)", selection: Binding(
+                get: { model.settings.memoryPreset },
+                set: { model.setProfile(memory: $0, upload: model.settings.uploadPreset, time: model.settings.timePreset) }
+            )) {
+                ForEach(MemoryPreset.allCases, id: \.self) { preset in
+                    Text(preset.label).tag(preset)
+                }
+            }
+            .disabled(model.busy)
+            Picker("Nahrávání (upload)", selection: Binding(
+                get: { model.settings.uploadPreset },
+                set: { model.setProfile(memory: model.settings.memoryPreset, upload: $0, time: model.settings.timePreset) }
+            )) {
+                ForEach(UploadPreset.allCases, id: \.self) { preset in
+                    Text(preset.label).tag(preset)
+                }
+            }
+            .disabled(model.busy)
+            Picker("Čas běhu skriptu", selection: Binding(
+                get: { model.settings.timePreset },
+                set: { model.setProfile(memory: model.settings.memoryPreset, upload: model.settings.uploadPreset, time: $0) }
+            )) {
+                ForEach(TimePreset.allCases, id: \.self) { preset in
+                    Text(preset.label).tag(preset)
+                }
+            }
+            .disabled(model.busy)
+        }
+    }
+
+    private var phpSection: some View {
+        Section("PHP verze a rozšíření") {
+            ForEach(PhpVersion.allCases, id: \.self) { version in
+                HStack(spacing: 8) {
+                    Text("PHP \(version.rawValue)")
+                    if version.isLegacy {
+                        Text("stará verze — jen lokálně")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
+                    Spacer()
+                    if model.installedPhpVersions.contains(version) {
+                        Text("nainstalováno")
+                            .foregroundStyle(.secondary)
+                        Button("Odebrat") { model.pendingRemoveVersion = version }
+                            .disabled(model.busy)
+                    } else {
+                        Button("Instalovat") { model.installPhp(version: version) }
+                            .disabled(model.busy)
+                    }
+                }
+            }
+
+            if !model.installedPhpVersions.isEmpty {
+                Picker("Verze pro rozšíření", selection: Binding(
+                    get: { model.extensionVersion },
+                    set: { model.extensionVersion = $0 }
+                )) {
+                    ForEach(model.installedPhpVersions, id: \.self) { version in
+                        Text(version.label).tag(version)
+                    }
+                }
+                .disabled(model.busy)
+
+                let available = model.availableExtensions(for: model.extensionVersion)
+                if available.isEmpty {
+                    Text("Pro tuto verzi nejsou k dispozici žádná sdílená rozšíření.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(available, id: \.self) { name in
+                        Toggle(name, isOn: Binding(
+                            get: { model.enabledExtensionsList(for: model.extensionVersion).contains(name) },
+                            set: { model.setExtension(version: model.extensionVersion, name: name, enabled: $0) }
+                        ))
+                        .disabled(model.busy)
+                    }
+                }
+                Text("Staticky vestavěná rozšíření (většina) nelze vypnout.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var foldersSection: some View {
+        Section("Složky a data") {
+            if model.settings.rootFolders.isEmpty {
+                LabeledContent("Kořenové složky", value: "výchozí ~/Sites/dev")
+            } else {
+                ForEach(model.settings.rootFolders, id: \.self) { folder in
+                    HStack {
+                        Text(folder)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer()
+                        Button("Odebrat") { model.removeRootFolder(folder) }
+                            .disabled(model.busy)
+                    }
+                }
+            }
+            Button("Přidat složku…") { model.chooseRootFolder() }
+                .disabled(model.busy)
+
+            Picker("Umístění dat aplikace", selection: Binding(
+                get: { model.customDataLocation() == nil ? "standard" : "custom" },
+                set: { newValue in
+                    if newValue == "custom" {
+                        model.chooseDataFolder()
+                    } else {
+                        model.useStandardDataLocation()
+                    }
+                }
+            )) {
+                Text("Standardní (Application Support)").tag("standard")
+                Text("Jiná složka…").tag("custom")
+            }
+            .disabled(model.busy)
+
+            if model.dataLocationPendingRestart {
+                HStack(spacing: 8) {
+                    Text("Nové umístění se použije po restartu aplikace (data se přesunou automaticky).")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Restartovat aplikaci") { model.restartApplication() }
+                }
+            }
+            if let custom = model.customDataLocation() {
+                Text("Vlastní umístění: \(custom)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
