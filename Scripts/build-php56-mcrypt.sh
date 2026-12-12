@@ -22,7 +22,7 @@ esac
 mkdir -p "$OUT"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-MANIFEST="${LOCALDEV_MANIFEST:-}"
+MANIFEST="${LOCALNEST_MANIFEST:-}"
 if [ -z "$MANIFEST" ]; then
   if [ -f "$SCRIPT_DIR/../Scripts/manifest.json" ]; then
     MANIFEST="$SCRIPT_DIR/../Scripts/manifest.json"
@@ -32,7 +32,7 @@ if [ -z "$MANIFEST" ]; then
     echo "Chybí manifest.json (Scripts/manifest.json)" >&2; exit 1
   fi
 fi
-TAG="${LOCALDEV_BOTTLE_TAG:-arm64_golden_gate}"
+TAG="${LOCALNEST_BOTTLE_TAG:-arm64_golden_gate}"
 
 for tool in autoconf re2c bison python3 curl; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Chybí build nástroj: $tool" >&2; exit 1; }
@@ -43,7 +43,7 @@ if [ -x /opt/homebrew/opt/bison/bin/bison ]; then
   export PATH="/opt/homebrew/opt/bison/bin:$PATH"
 fi
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/localdev-php56-build.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/localnest-php56-build.XXXXXX")"
 cleanup() { [ "${KEEP_WORK:-0}" = "1" ] || rm -rf "$WORK"; }
 trap cleanup EXIT
 echo "==> Pracovní adresář: $WORK"
@@ -308,11 +308,11 @@ echo "==> configure…"
   --with-libxml-dir="$SYSROOT" \
   --with-xsl="$SYSROOT" \
   --with-zlib="$SYSROOT" \
-  >"$WORK/configure.log" 2>&1 || { echo "configure selhalo — viz $WORK/configure.log (KEEP_WORK=1 pro zachování)"; cp "$WORK/configure.log" /tmp/localdev-php56-configure.log 2>/dev/null || true; cp config.log /tmp/localdev-php56-config.log 2>/dev/null || true; exit 1; }
+  >"$WORK/configure.log" 2>&1 || { echo "configure selhalo — viz $WORK/configure.log (KEEP_WORK=1 pro zachování)"; cp "$WORK/configure.log" /tmp/localnest-php56-configure.log 2>/dev/null || true; cp config.log /tmp/localnest-php56-config.log 2>/dev/null || true; exit 1; }
 
 echo "==> make (může trvat několik minut)…"
-make -j"$(sysctl -n hw.ncpu)" >"$WORK/make.log" 2>&1 || { echo "make selhalo — viz $WORK/make.log"; cp "$WORK/make.log" /tmp/localdev-php56-make.log 2>/dev/null || true; exit 1; }
-make install >"$WORK/install.log" 2>&1 || { echo "make install selhalo — viz $WORK/install.log"; cp "$WORK/install.log" /tmp/localdev-php56-install.log 2>/dev/null || true; exit 1; }
+make -j"$(sysctl -n hw.ncpu)" >"$WORK/make.log" 2>&1 || { echo "make selhalo — viz $WORK/make.log"; cp "$WORK/make.log" /tmp/localnest-php56-make.log 2>/dev/null || true; exit 1; }
+make install >"$WORK/install.log" 2>&1 || { echo "make install selhalo — viz $WORK/install.log"; cp "$WORK/install.log" /tmp/localnest-php56-install.log 2>/dev/null || true; exit 1; }
 
 echo "==> Hotovo: $OUT"
 "$OUT/bin/php" -v 2>&1 | head -2 || true

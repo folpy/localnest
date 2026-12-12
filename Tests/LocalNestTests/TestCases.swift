@@ -55,12 +55,12 @@ public func runAllTests() -> Int32 {
     check("ps-min prestashop", byFolder["ps-min"]?.framework == .prestashop)
 
     print("== generování konfigurací (golden files) ==")
-    let goldenBase = "/tmp/localdev-golden"
+    let goldenBase = "/tmp/localnest-golden"
     let paths = AppPaths(base: goldenBase)
-    let hello = Project(id: "hello-php", path: "/tmp/localdev-golden/Fixtures/hello-php",
+    let hello = Project(id: "hello-php", path: "/tmp/localnest-golden/Fixtures/hello-php",
                         docroot: ".", framework: .generic, phpVersion: .v83,
-                        host: "hello-php.localdev",
-                        database: DatabaseAssignment(instance: "default-11.4", name: "localdev_hello_php", user: "localdev_hello_php"))
+                        host: "hello-php.localnest",
+                        database: DatabaseAssignment(instance: "default-11.4", name: "localnest_hello_php", user: "localnest_hello_php"))
     let socket = ConfigGenerator.fpmSocket(paths: paths, version: .v83)
     let site = ConfigGenerator.siteConfig(project: hello, httpPort: 8080, fpmSocket: socket, paths: paths, isDefault: true)
     let fpm = ConfigGenerator.fpmConfig(paths: paths, version: .v83, mode: .dynamic)
@@ -70,10 +70,10 @@ public func runAllTests() -> Int32 {
     }
     check("golden site conf", trimmed(site) == trimmed(golden("hello-php.conf")), "\n--- generováno ---\n\(site)\n--- golden ---\n\(golden("hello-php.conf"))")
     check("golden fpm conf", trimmed(fpm) == trimmed(golden("php83-fpm.conf")), "\n--- generováno ---\n\(fpm)\n--- golden ---\n\(golden("php83-fpm.conf"))")
-    check("fpm socket cesta", socket == "/tmp/localdev-golden/run/php83.sock")
+    check("fpm socket cesta", socket == "/tmp/localnest-golden/run/php83.sock")
 
     print("== zápis konfigurací na disk ==")
-    let tmpBase = (NSTemporaryDirectory() as NSString).appendingPathComponent("localdev-tests-\(UUID().uuidString)")
+    let tmpBase = (NSTemporaryDirectory() as NSString).appendingPathComponent("localnest-tests-\(UUID().uuidString)")
     let tmpPaths = AppPaths(base: tmpBase)
     do {
         try ConfigGenerator.writeAll(paths: tmpPaths, projects: [hello], httpPort: 18080,
@@ -153,10 +153,10 @@ public func runAllTests() -> Int32 {
           VersionAdvisor.suggest(path: (fixtures as NSString).appendingPathComponent("ps-min")).version == .v56)
 
     print("== dvě verze PHP v configu současně ==")
-    let hello56 = Project(id: "hello56-php", path: "/tmp/localdev-golden/Fixtures/hello56-php",
+    let hello56 = Project(id: "hello56-php", path: "/tmp/localnest-golden/Fixtures/hello56-php",
                           docroot: ".", framework: .generic, phpVersion: .v56,
-                          host: "hello56-php.localdev",
-                          database: DatabaseAssignment(instance: "default-11.4", name: "localdev_hello56_php", user: "localdev_hello56_php"))
+                          host: "hello56-php.localnest",
+                          database: DatabaseAssignment(instance: "default-11.4", name: "localnest_hello56_php", user: "localnest_hello56_php"))
     let conf83 = ConfigGenerator.siteConfig(project: hello, httpPort: 8080,
                                              fpmSocket: ConfigGenerator.fpmSocket(paths: paths, version: .v83), paths: paths)
     let conf56 = ConfigGenerator.siteConfig(project: hello56, httpPort: 8080,
@@ -167,11 +167,11 @@ public func runAllTests() -> Int32 {
     print("== přiřazení verze, shimy, odstranění verze ==")
     if let manifest = decodedManifest {
         let enginePaths = AppPaths(base: tmpBase)
-        let engine = LocalDevEngine(paths: enginePaths, manifest: manifest)
+        let engine = LocalNestEngine(paths: enginePaths, manifest: manifest)
         let projDir = (tmpBase as NSString).appendingPathComponent("proj")
         let tmpProject = Project(id: "tmpproj", path: projDir, docroot: ".", framework: .generic,
-                                 phpVersion: .v83, host: "tmpproj.localdev",
-                                 database: DatabaseAssignment(instance: "default-11.4", name: "localdev_tmpproj", user: "localdev_tmpproj"))
+                                 phpVersion: .v83, host: "tmpproj.localnest",
+                                 database: DatabaseAssignment(instance: "default-11.4", name: "localnest_tmpproj", user: "localnest_tmpproj"))
         do {
             try FileManager.default.createDirectory(atPath: projDir, withIntermediateDirectories: true)
             try "<php".write(toFile: (projDir as NSString).appendingPathComponent("index.php"), atomically: true, encoding: .utf8)
@@ -209,9 +209,9 @@ public func runAllTests() -> Int32 {
     try? "x".write(toFile: (dirA as NSString).appendingPathComponent("php"), atomically: true, encoding: .utf8)
     try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: (dirA as NSString).appendingPathComponent("php"))
     check("resolver najde v prvním adresáři",
-          LocalDevEngine.ExecResolver.resolve(name: "php", searchDirs: [dirA, dirB]) == (dirA as NSString).appendingPathComponent("php"))
+          LocalNestEngine.ExecResolver.resolve(name: "php", searchDirs: [dirA, dirB]) == (dirA as NSString).appendingPathComponent("php"))
     check("resolver nenalezenou vrací nil",
-          LocalDevEngine.ExecResolver.resolve(name: "neexistuje", searchDirs: [dirA, dirB]) == nil)
+          LocalNestEngine.ExecResolver.resolve(name: "neexistuje", searchDirs: [dirA, dirB]) == nil)
 
     print("== výsledek: \(checks - failures)/\(checks) prošlo, \(failures) selhalo ==")
     return failures == 0 ? 0 : 1

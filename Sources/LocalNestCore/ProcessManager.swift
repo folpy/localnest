@@ -86,7 +86,7 @@ public final class ProcessManager {
         let r = Shell.run(exe, args)
         guard r.ok else {
             let detail = (r.stderr + r.stdout).trimmingCharacters(in: .whitespacesAndNewlines)
-            throw LocalDevError.serviceFailed("\(what) selhalo: \(detail)")
+            throw LocalNestError.serviceFailed("\(what) selhalo: \(detail)")
         }
         return r
     }
@@ -173,11 +173,11 @@ public final class ProcessManager {
         do {
             try process.run()
         } catch {
-            throw LocalDevError.serviceFailed("Start MariaDB selhal: \(error.localizedDescription)")
+            throw LocalNestError.serviceFailed("Start MariaDB selhal: \(error.localizedDescription)")
         }
         detachedChildren.append(process)
         guard waitForSocket(mariadbSocket, timeoutSeconds: 20) else {
-            throw LocalDevError.serviceFailed("MariaDB se nenastartovala (socket \(mariadbSocket) se neobjevil; viz logy)")
+            throw LocalNestError.serviceFailed("MariaDB se nenastartovala (socket \(mariadbSocket) se neobjevil; viz logy)")
         }
     }
 

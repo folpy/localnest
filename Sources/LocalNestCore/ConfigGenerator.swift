@@ -137,7 +137,7 @@ public enum ConfigGenerator {
                                      extensionDir: String, enableIntl: Bool) -> String {
         let pool = "php" + version.rawValue.replacingOccurrences(of: ".", with: "")
         var lines = [
-            "; vygenerováno aplikací LocalDev — needitovat ručně",
+            "; vygenerováno aplikací LocalNest — needitovat ručně",
             "extension_dir = \"\(extensionDir)\"",
             "memory_limit = 512M",
             "max_execution_time = 300",

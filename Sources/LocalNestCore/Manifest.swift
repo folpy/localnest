@@ -55,7 +55,7 @@ public struct ManifestFile: Codable {
             entry.kind == kind && (phpVersion == nil || entry.phpVersion == phpVersion)
         }
         guard let entry = matches.first else {
-            throw LocalDevError.commandFailed("V manifestu chybí lahev pro \(kind) \(phpVersion?.rawValue ?? "")")
+            throw LocalNestError.commandFailed("V manifestu chybí lahev pro \(kind) \(phpVersion?.rawValue ?? "")")
         }
         return entry
     }
@@ -84,8 +84,10 @@ public struct ManifestFile: Codable {
 
     private static func searchCandidates() -> [String] {
         var candidates: [String] = []
-        if let env = ProcessInfo.processInfo.environment["LOCALDEV_MANIFEST"], !env.isEmpty {
+        if let env = ProcessInfo.processInfo.environment["LOCALNEST_MANIFEST"], !env.isEmpty {
             candidates.append(env)
+        } else if let env = ProcessInfo.processInfo.environment["LOCALDEV_MANIFEST"], !env.isEmpty {
+            candidates.append(env) // zpětná kompatibility se starým prostředím agentů
         }
         let exeDir = (ProcessInfo.processInfo.arguments.first.map {
             ($0 as NSString).deletingLastPathComponent.isEmpty ? "." : ($0 as NSString).deletingLastPathComponent
@@ -111,7 +113,7 @@ public struct ManifestFile: Codable {
         guard let path = locatePath(),
               let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
               let manifest = try? JSONDecoder().decode(ManifestFile.self, from: data) else {
-            throw LocalDevError.manifestNotFound
+            throw LocalNestError.manifestNotFound
         }
         return manifest
     }

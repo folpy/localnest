@@ -345,3 +345,44 @@ Stack i aplikace po dokončení běží (HTTP 8081, MariaDB 13306).
 
 **Další krok: Fáze 3** — plné GUI obrazovky (detail projektu, nastavení jen
 výběrem) + povinná kontrola UX/UI podle §10.8 od prvního prototypu.
+
+---
+
+## 13. Přejmenování LocalDev → LocalNest — hotovo 12. 12. 2026
+
+Podle `PREJMENOVANI-NA-LOCALNEST.md`. Od tohoto data aplikace běží pod názvem
+**LocalNest** (bundle `LocalNest.app`, bundle ID `dev.localnest.app`, CLI
+`localnest`, moduly `LocalNestCore/LocalNest/LocalNestCLI`, datová složka
+`Application Support/LocalNest`, URL projektů `*.localnest`, nové DB
+`localnest_<slug>`, env `LOCALNEST_*`). Složka repozitáře
+`~/Sites/dev/localdev/` zůstává beze změny. Doména `localnest.dev` se
+nekupovala (jen rezerva pro web/aktualizace).
+
+**Migrace dat (ověřeno naostro):** starý stack zastaven → nová aplikace při
+prvním startu **přesunula** `Application Support/LocalDev` na `LocalNest`
+(zápis v `migration.log`) a migrovala hosty všech 62 projektů
+`*.localdev → *.localnest`. Jména existujících databází (`localdev_*`) i účty
+zůstaly beze změny — nové projekty už dostávají `localnest_*`. Po migraci:
+PHP 5.6 (vlastní build s mcrypt) i 8.3 běží z nové složky, připojení přes ně
+k MariaDB (TCP, původní účty) ověřeno, `hello-php.localnest` vrací PHP 8.3.37,
+přepnutí verze bez restartu funguje dál (smoke-phase2).
+
+**Zpětná kompatibilita:** `build/localdev` i `bin/localdev` v datové složce jsou
+aliasy na `localnest` (stejné argumenty i návratové kódy; odstranění aliasu je
+Fáze 5). Shimy čtou přednostně `LOCALNEST_PHP_VERSION`, jinak staré
+`LOCALDEV_PHP_VERSION` (otevřené terminály), pak `.php-version`. Manifest a
+cesty k datům přijímají i staré `LOCALDEV_*` proměnné prostředí. V projektech
+se zatím žádný adresář `.localdev/` nevyskytuje; případnou nabídku jeho
+přesunu na `.localnest/` řeší až GUI ve Fázi 3 (tlačítkem, ne tiše).
+
+**Git:** přejmenování je samostatný commit před Fází 3. Historické záznamy
+výše se nepřepisují. `ZADANI.md` má názvy aktualizované (kromě cesty
+repozitáře `~/Sites/dev/localdev/`, která zůstává).
+
+**Poznámka k UX kontrole:** screenshoty v tomto prostředí nejdou pořídit
+(screencapture nemá oprávnění k nahrávání obrazovky v agentí session) —
+ověření okna proto proběhlo přes běžící proces a bundle metadata. Pro
+§10.8 kontrolu ve Fázi 3 bude potřeba oprávnění uživatele, nebo screenshoty
+pořídí uživatel.
+
+**Další krok až po schválení uživatele: Fáze 3.**

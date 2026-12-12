@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generuje Scripts/manifest.json: přesné URL + SHA256 lahví pro LocalDev.
+"""Generuje Scripts/manifest.json: přesné URL + SHA256 lahví pro LocalNest.
 
 Zdroje: homebrew/core (přes formulae API), shivammathur/php (PHP 5.6–8.5)
 a Composer 2.2.25 LTS (phar běží i na PHP 5.6). Každý záznam se ověří HEAD

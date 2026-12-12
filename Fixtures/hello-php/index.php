@@ -6,4 +6,4 @@ $parts = [];
 foreach ($checks as $ext) {
     $parts[] = $ext . "=" . (extension_loaded($ext) ? "1" : "0");
 }
-echo "LocalDev fixture PHP " . phpversion() . " " . implode(" ", $parts) . " opcache=" . (function_exists("opcache_get_status") ? "1" : "0") . "\n";
+echo "LocalNest fixture PHP " . phpversion() . " " . implode(" ", $parts) . " opcache=" . (function_exists("opcache_get_status") ? "1" : "0") . "\n";

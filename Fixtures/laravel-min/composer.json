@@ -1,5 +1,5 @@
 {
-  "name": "localdev-fixtures/laravel-min",
+  "name": "localnest-fixtures/laravel-min",
   "require": {
     "php": "^8.3"
   }

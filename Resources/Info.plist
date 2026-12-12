@@ -5,13 +5,13 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>cs_CZ</string>
 	<key>CFBundleExecutable</key>
-	<string>LocalDev</string>
+	<string>LocalNest</string>
 	<key>CFBundleIdentifier</key>
-	<string>localdev.localdev</string>
+	<string>dev.localnest.app</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>LocalDev</string>
+	<string>LocalNest</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

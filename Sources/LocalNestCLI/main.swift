@@ -1,6 +1,6 @@
 import Foundation
 
-// CLI `localdev` — plnohodnotné ovládání bez GUI (zadání §10.3, Fáze 1 subset).
+// CLI `localnest` — plnohodnotné ovládání bez GUI (zadání §10.3, Fáze 1 subset).
 // Kontrakt pro agenty: --json = strojově čitelný výstup na stdout, průběh na stderr,
 // žádné interaktivní dotazy. Exit kódy: 0 OK, 1 chyba služby/runtime, 2 špatné použití.
 
@@ -25,18 +25,18 @@ func printJSON<T: Encodable>(_ value: T) {
 
 let usage = """
 Použití:
-  localdev status [--json]
-  localdev start [--json]          nastartuje služby (případně nejdřív nainstaluje runtime)
-  localdev stop [--json]
-  localdev restart [--json]
-  localdev site list [--json]
-  localdev site set-php <projekt> <verze> [--yes] [--json]
-  localdev php versions [--installed] [--json]
-  localdev php install <verze> [--json]
-  localdev php remove <verze> [--yes] [--json]
-  localdev exec <projekt> -- <příkaz…>
-  localdev env <projekt>
-  localdev logs [projekt] [access|error] [--tail N]
+  localnest status [--json]
+  localnest start [--json]          nastartuje služby (případně nejdřív nainstaluje runtime)
+  localnest stop [--json]
+  localnest restart [--json]
+  localnest site list [--json]
+  localnest site set-php <projekt> <verze> [--yes] [--json]
+  localnest php versions [--installed] [--json]
+  localnest php install <verze> [--json]
+  localnest php remove <verze> [--yes] [--json]
+  localnest exec <projekt> -- <příkaz…>
+  localnest env <projekt>
+  localnest logs [projekt] [access|error] [--tail N]
 """
 
 let argv = Array(CommandLine.arguments.dropFirst())
@@ -90,10 +90,10 @@ func fixtureRoots() -> [String] {
     return []
 }
 
-let engine: LocalDevEngine
+let engine: LocalNestEngine
 do {
     let manifest = try ManifestFile.load()
-    engine = LocalDevEngine(paths: .live, manifest: manifest)
+    engine = LocalNestEngine(paths: .live, manifest: manifest)
 } catch {
     printError("\(error)", json: json)
     exit(1)
@@ -126,7 +126,7 @@ func statusOutput(_ status: EngineStatus) -> StatusOutput {
 }
 
 func humanStatus(_ status: EngineStatus) {
-    print("LocalDev — stav služeb")
+    print("LocalNest — stav služeb")
     for s in status.services {
         let pidText = s.pid.map { " (PID \($0))" } ?? ""
         print("  \(s.name.padding(toLength: 12, withPad: " ", startingAt: 0)) \(s.running ? "BĚŽÍ" : "STOP")\(pidText) — \(s.detail)")
@@ -161,7 +161,7 @@ do {
     case "site":
         if positional.count >= 2 && positional[1] == "set-php" {
             guard positional.count >= 4, let version = PhpVersion(rawValue: positional[3]) else {
-                printError("Použití: localdev site set-php <projekt> <verze> [--yes] [--json]; platné verze: \(PhpVersion.allCases.map { $0.rawValue }.joined(separator: ", "))", json: json)
+                printError("Použití: localnest site set-php <projekt> <verze> [--yes] [--json]; platné verze: \(PhpVersion.allCases.map { $0.rawValue }.joined(separator: ", "))", json: json)
                 exit(2)
             }
             let projectId = positional[2]
@@ -181,7 +181,7 @@ do {
             break
         }
         guard positional.count >= 2 && positional[1] == "list" else {
-            printError("Podporováno je `localdev site list` a `localdev site set-php <projekt> <verze>`", json: json)
+            printError("Podporováno je `localnest site list` a `localnest site set-php <projekt> <verze>`", json: json)
             exit(2)
         }
         let projects = try engine.loadAll(extraRoots: fixtureRoots())
@@ -212,7 +212,7 @@ do {
 
     case "php":
         guard positional.count >= 2 else {
-            printError("Použití: localdev php versions|install|remove …", json: json)
+            printError("Použití: localnest php versions|install|remove …", json: json)
             exit(2)
         }
         switch positional[1] {
@@ -258,7 +258,7 @@ do {
             _ = rows
         case "install":
             guard positional.count >= 3, let version = PhpVersion(rawValue: positional[2]) else {
-                printError("Použití: localdev php install <verze>; platné verze: \(PhpVersion.allCases.map { $0.rawValue }.joined(separator: ", "))", json: json)
+                printError("Použití: localnest php install <verze>; platné verze: \(PhpVersion.allCases.map { $0.rawValue }.joined(separator: ", "))", json: json)
                 exit(2)
             }
             try engine.installPhpVersion(version, extraRoots: fixtureRoots(), progress: progress)
@@ -267,7 +267,7 @@ do {
             else { print("PHP \(version.rawValue) nainstalováno") }
         case "remove":
             guard positional.count >= 3, let version = PhpVersion(rawValue: positional[2]) else {
-                printError("Použití: localdev php remove <verze> [--yes]", json: json)
+                printError("Použití: localnest php remove <verze> [--yes]", json: json)
                 exit(2)
             }
             if !json && !assumeYes {
@@ -284,7 +284,7 @@ do {
 
     case "exec":
         guard positional.count >= 3 else {
-            printError("Použití: localdev exec <projekt> -- <příkaz…>", json: json)
+            printError("Použití: localnest exec <projekt> -- <příkaz…>", json: json)
             exit(2)
         }
         let code = try engine.exec(projectId: positional[1], argv: Array(positional.dropFirst(2)),
@@ -293,7 +293,7 @@ do {
 
     case "env":
         guard positional.count >= 2 else {
-            printError("Použití: localdev env <projekt>", json: json)
+            printError("Použití: localnest env <projekt>", json: json)
             exit(2)
         }
         for line in try engine.envLines(projectId: positional[1], extraRoots: fixtureRoots()) {

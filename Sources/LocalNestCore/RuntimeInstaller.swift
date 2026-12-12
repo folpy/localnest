@@ -82,11 +82,11 @@ public final class RuntimeInstaller {
         let r = Shell.run("/usr/bin/curl", ["-fsSL", "--http1.1", "--retry", "3", "--max-time", "300",
                                             "-o", tmp, tool.url])
         guard r.ok else {
-            throw LocalDevError.commandFailed("Stažení Composeru selhalo: \(r.stderr)")
+            throw LocalNestError.commandFailed("Stažení Composeru selhalo: \(r.stderr)")
         }
         guard (try? Self.sha256Hex(file: tmp)) == tool.sha256 else {
             try? fm.removeItem(atPath: tmp)
-            throw LocalDevError.checksumMismatch("composer.phar: SHA256 nesouhlasí s manifestem")
+            throw LocalNestError.checksumMismatch("composer.phar: SHA256 nesouhlasí s manifestem")
         }
         try fm.moveItem(atPath: tmp, toPath: paths.composerPhar)
     }
@@ -119,12 +119,12 @@ public final class RuntimeInstaller {
             }
             if attempt < 4 { Thread.sleep(forTimeInterval: 3) }
         }
-        throw LocalDevError.commandFailed("Nepodařilo se získat token pro stažení z GHCR (zkuste to prosím znovu za chvíli)")
+        throw LocalNestError.commandFailed("Nepodařilo se získat token pro stažení z GHCR (zkuste to prosím znovu za chvíli)")
     }
 
     private func downloadBottle(_ entry: ManifestFile.BottleEntry, tag: String, progress: @escaping Progress) throws -> String {
         guard let bottleTag = entry.bottles[tag] else {
-            throw LocalDevError.commandFailed("\(entry.id): pro toto macOS není lahev (tag \(tag))")
+            throw LocalNestError.commandFailed("\(entry.id): pro toto macOS není lahev (tag \(tag))")
         }
         let token = try ghcrToken(scope: bottleTag.tokenScope)
         let dest = (paths.downloadTmp as NSString)
@@ -136,13 +136,13 @@ public final class RuntimeInstaller {
             "-o", dest, bottleTag.url,
         ])
         guard result.ok else {
-            throw LocalDevError.commandFailed("Stažení \(entry.id) selhalo: \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
+            throw LocalNestError.commandFailed("Stažení \(entry.id) selhalo: \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
         }
         // kontrola SHA256 proti manifestu (před jakýmkoli rozbalením)
         let digest = try Self.sha256Hex(file: dest)
         guard digest == bottleTag.sha256 else {
             try? FileManager.default.removeItem(atPath: dest)
-            throw LocalDevError.checksumMismatch("\(entry.id): SHA256 nesouhlasí s manifestem")
+            throw LocalNestError.checksumMismatch("\(entry.id): SHA256 nesouhlasí s manifestem")
         }
         return dest
     }
@@ -152,11 +152,11 @@ public final class RuntimeInstaller {
         try FileManager.default.createDirectory(atPath: destDir, withIntermediateDirectories: true)
         let result = Shell.run("/usr/bin/tar", ["-xzf", tarPath, "-C", destDir])
         guard result.ok else {
-            throw LocalDevError.commandFailed("Rozbalení lahve selhalo: \(result.stderr)")
+            throw LocalNestError.commandFailed("Rozbalení lahve selhalo: \(result.stderr)")
         }
         let items = try FileManager.default.contentsOfDirectory(atPath: destDir)
         guard items.count == 1 else {
-            throw LocalDevError.commandFailed("Neočekávaná struktura lahve \(tarPath)")
+            throw LocalNestError.commandFailed("Neočekávaná struktura lahve \(tarPath)")
         }
         // lahev má strukturu <formula>/<verze>/… — sestoupit až do verze
         var root = (destDir as NSString).appendingPathComponent(items[0])
@@ -164,7 +164,7 @@ public final class RuntimeInstaller {
             root = (root as NSString).appendingPathComponent(inner[0])
         }
         guard (try? FileManager.default.contentsOfDirectory(atPath: root)) != nil else {
-            throw LocalDevError.commandFailed("Neočekávaná struktura lahve \(tarPath)")
+            throw LocalNestError.commandFailed("Neočekávaná struktura lahve \(tarPath)")
         }
         return root
     }
@@ -279,7 +279,7 @@ public final class RuntimeInstaller {
 
         guard smokeTest(kind: kind, phpVersion: phpVersion, versionDir: stagedVersionDir) else {
             // strom záměrně ponecháváme pro diagnostiku; příští pokus ho před reinstalací smaže
-            throw LocalDevError.commandFailed(
+            throw LocalNestError.commandFailed(
                 "\(entry.id) \(entry.version) po instalaci neprošel smoke testem (binárka nejde spustit)")
         }
         progress("Hotovo: \(entry.id) \(entry.version)")
@@ -290,7 +290,9 @@ public final class RuntimeInstaller {
     /// Najde build skript pro PHP 5.6 s mcrypt (repo Scripts/, bundle Resources, vedle binárky).
     public func findBuildScript() -> String? {
         var candidates: [String] = []
-        if let env = ProcessInfo.processInfo.environment["LOCALDEV_PHP56_SCRIPT"], !env.isEmpty {
+        if let env = ProcessInfo.processInfo.environment["LOCALNEST_PHP56_SCRIPT"], !env.isEmpty {
+            candidates.append(env)
+        } else if let env = ProcessInfo.processInfo.environment["LOCALDEV_PHP56_SCRIPT"], !env.isEmpty {
             candidates.append(env)
         }
         let rawExeDir = (ProcessInfo.processInfo.arguments.first.map {
@@ -319,7 +321,7 @@ public final class RuntimeInstaller {
     private func runStreaming(executable: String, args: [String],
                               environment: [String: String], onLine: @escaping (String) -> Void) throws {
         let logPath = (NSTemporaryDirectory() as NSString)
-            .appendingPathComponent("LocalDevPhp56Build-\(UUID().uuidString).log")
+            .appendingPathComponent("LocalNestPhp56Build-\(UUID().uuidString).log")
         FileManager.default.createFile(atPath: logPath, contents: nil)
         defer { try? FileManager.default.removeItem(atPath: logPath) }
         let process = Process()
@@ -339,7 +341,7 @@ public final class RuntimeInstaller {
         }
         guard process.terminationStatus == 0 else {
             let tail = logText.components(separatedBy: "\n").suffix(5).joined(separator: "\n")
-            throw LocalDevError.commandFailed(
+            throw LocalNestError.commandFailed(
                 "Build PHP 5.6 selhal (exit \(process.terminationStatus)). Poslední řádky logu:\n\(tail)")
         }
     }
@@ -380,13 +382,13 @@ public final class RuntimeInstaller {
         // build musí mířit do cesty BEZ mezery (Application Support ji má) —
         // PHP build systém s mezerami v prefixu padá; strom pak přesune installTree
         let outDir = (NSTemporaryDirectory() as NSString)
-            .appendingPathComponent("LocalDevPhp56Out-\(UUID().uuidString)")
+            .appendingPathComponent("LocalNestPhp56Out-\(UUID().uuidString)")
         try? FileManager.default.removeItem(atPath: outDir)
         try FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
         progress("Kompiluji PHP 5.6 s mcrypt (build skript, může trvat několik minut)…")
         var env = ProcessInfo.processInfo.environment
         if let manifestPath = ManifestFile.locatePath() {
-            env["LOCALDEV_MANIFEST"] = manifestPath
+            env["LOCALNEST_MANIFEST"] = manifestPath
         }
         try runStreaming(executable: "/bin/bash", args: [script, outDir], environment: env) { chunk in
             for line in chunk.split(separator: "\n", omittingEmptySubsequences: false) {
@@ -569,10 +571,10 @@ public final class RuntimeInstaller {
             }
         }
         FileHandle.standardError.write(Data(
-            "LocalDev prune: \(versionDir) seeds=\(seeds.count) libs=\(libFiles.count) needed=\(needed.count)\n".utf8))
+            "LocalNest prune: \(versionDir) seeds=\(seeds.count) libs=\(libFiles.count) needed=\(needed.count)\n".utf8))
         // Pojistka: při podezřele prázdném uzavření nic nemaže (lepší větší strom než nefunkční).
         guard needed.count >= 3 || libFiles.count <= 3 else {
-            FileHandle.standardError.write(Data("LocalDev prune: uzavření podezřele malé, prořezávání přeskočeno\n".utf8))
+            FileHandle.standardError.write(Data("LocalNest prune: uzavření podezřele malé, prořezávání přeskočeno\n".utf8))
             return
         }
         for lib in libFiles where !needed.contains((lib as NSString).lastPathComponent) {

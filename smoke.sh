@@ -1,10 +1,10 @@
 #!/bin/zsh
 # Smoke test živého stacku (Fáze 1): start -> fixture PHP -> databáze -> restart -> stop.
-# Předpokládá ./build.sh. Runtime se instaluje do Application Support/LocalDev.
+# Předpokládá ./build.sh. Runtime se instaluje do Application Support/LocalNest.
 set -uo pipefail
 cd "$(dirname "$0")"
 
-CLI="./build/localdev"
+CLI="./build/localnest"
 [ -x "$CLI" ] || { echo "Nejdřív ./build.sh"; exit 1; }
 
 echo "==> Zastavuji případně běžící stack…"
@@ -23,16 +23,17 @@ PY
 PORT=$(python3 -c "import json;print(json.load(open('build/smoke-status.json'))['httpPort'])")
 SOCK=$(python3 -c "import json;print(json.load(open('build/smoke-status.json'))['mariadbSocket'])")
 
-echo "==> Testuji fixture projekt (Host: hello-php.localdev)…"
-OUT=$(curl -s --max-time 15 -H "Host: hello-php.localdev" "http://127.0.0.1:$PORT/index.php")
+echo "==> Testuji fixture projekt (Host: hello-php.localnest)…"
+OUT=$(curl -s --max-time 15 -H "Host: hello-php.localnest" "http://127.0.0.1:$PORT/index.php")
 echo "$OUT"
 case "$OUT" in
-  *"LocalDev fixture PHP 8.3"*"intl=1"*"mysqli=1"*"opcache=1"*) ;;
+  *"LocalNest fixture PHP 8.3"*"intl=1"*"mysqli=1"*"opcache=1"*) ;;
   *) echo "CHYBA: neočekávaná odpověď fixture"; $CLI stop >/dev/null 2>&1 || true; exit 1 ;;
 esac
 
 echo "==> Testuji MariaDB přes socket…"
-MARIA=$(ls ~/Library/Application\ Support/LocalDev/runtimes/mariadb/*/*/bin/mariadb 2>/dev/null | head -1)
+MARIA=$(ls ~/Library/Application\ Support/LocalNest/runtimes/mariadb/*/*/bin/mariadb 2>/dev/null | head -1)
+# DB projektu hello-php vznikla ještě v éře LocalDev — jména existujících DB se nepřejmenovávají (PREJMENOVANI §2.3)
 "$MARIA" -S "$SOCK" -u root -N -e "SELECT VERSION(); SHOW DATABASES LIKE 'localdev_hello_php';"
 "$MARIA" -S "$SOCK" -u root -e "CREATE TABLE IF NOT EXISTS localdev_hello_php.smoke_persist (id INT PRIMARY KEY, note VARCHAR(50)); INSERT INTO localdev_hello_php.smoke_persist VALUES (1,'ok') ON DUPLICATE KEY UPDATE note='ok';"
 
@@ -45,10 +46,10 @@ echo "OK data přežila restart"
 echo "==> Zastavuji stack a kontroluji sirotky…"
 $CLI stop --json >/dev/null
 sleep 1
-ORPHANS=$(pgrep -f "Application Support/LocalDev/(runtimes|run)" | wc -l | tr -d ' ')
+ORPHANS=$(pgrep -f "Application Support/LocalNest/(runtimes|run)" | wc -l | tr -d ' ')
 if [ "$ORPHANS" != "0" ]; then
   echo "CHYBA: po stopu zůstaly procesy stacku ($ORPHANS)"
-  pgrep -fl "Application Support/LocalDev/(runtimes|run)" || true
+  pgrep -fl "Application Support/LocalNest/(runtimes|run)" || true
   exit 1
 fi
 echo "SMOKE OK"

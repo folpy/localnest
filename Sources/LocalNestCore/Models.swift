@@ -80,7 +80,7 @@ public struct Project: Codable, Equatable, Identifiable {
     public var docroot: String       // "." nebo "public" relativně ke složce
     public var framework: FrameworkType
     public var phpVersion: PhpVersion
-    public var host: String          // např. "bezvatriko.localdev"
+    public var host: String          // např. "bezvatriko.localnest"
     public var database: DatabaseAssignment
 
     public init(id: String, path: String, docroot: String, framework: FrameworkType,

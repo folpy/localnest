@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
-#if canImport(LocalDevCore)
-import LocalDevCore
+#if canImport(LocalNestCore)
+import LocalNestCore
 #endif
 
 // Minimální GUI Fáze 1: stav služeb + Start/Stop/Restart + přehled projektů.
@@ -20,11 +20,11 @@ final class MainViewModel {
     var message: String = "Připraveno"
     var errorText: String?
 
-    private let engine: LocalDevEngine?
+    private let engine: LocalNestEngine?
 
     init() {
         do {
-            engine = LocalDevEngine(paths: .live, manifest: try ManifestFile.load())
+            engine = LocalNestEngine(paths: .live, manifest: try ManifestFile.load())
         } catch {
             engine = nil
             errorText = "\(error)"
@@ -90,7 +90,7 @@ final class MainViewModel {
     func stop() { run(message: "Zastavuji…") { try $0.stopAll() } }
     func restart() { run(message: "Restartuji…") { _ = try $0.restartAll(progress: { _ in }) } }
 
-    private func run(message: String, operation: @escaping (LocalDevEngine) throws -> Void) {
+    private func run(message: String, operation: @escaping (LocalNestEngine) throws -> Void) {
         guard let engine else { return }
         busy = true
         errorText = nil
@@ -123,7 +123,7 @@ final class MainViewModel {
 private let sharedViewModel = MainViewModel()
 
 @main
-struct LocalDevApp: App {
+struct LocalNestApp: App {
     var body: some Scene {
         WindowGroup(id: "main") {
             ContentView(model: sharedViewModel)
@@ -144,7 +144,7 @@ struct LocalDevApp: App {
                     .disabled(sharedViewModel.busy)
                 Button("Stop") { sharedViewModel.stop() }
                     .disabled(sharedViewModel.busy)
-                Button("Ukončit LocalDev") { sharedViewModel.quit() }
+                Button("Ukončit LocalNest") { sharedViewModel.quit() }
             }
             .padding(8)
             .frame(minWidth: 220)
@@ -160,7 +160,7 @@ struct ContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("LocalDev")
+                Text("LocalNest")
                     .font(.title2.weight(.semibold))
                 Spacer()
                 Text(model.allRunning ? "Běží" : "Zastaveno")

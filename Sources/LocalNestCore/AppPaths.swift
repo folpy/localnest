@@ -7,11 +7,38 @@ public struct AppPaths {
     public init(base: String? = nil) {
         if let base {
             self.base = base
+        } else if let env = ProcessInfo.processInfo.environment["LOCALNEST_HOME"], !env.isEmpty {
+            self.base = env
         } else if let env = ProcessInfo.processInfo.environment["LOCALDEV_HOME"], !env.isEmpty {
+            // zpětná kompatibility: staré otevřené terminály/agentí prostředí
             self.base = env
         } else {
             let home = FileManager.default.homeDirectoryForCurrentUser.path
-            self.base = (home as NSString).appendingPathComponent("Library/Application Support/LocalDev")
+            let newBase = (home as NSString).appendingPathComponent("Library/Application Support/LocalNest")
+            self.base = newBase
+            Self.migrateLegacyDataIfNeeded(newBase: newBase)
+        }
+    }
+
+    /// Jednorázová řízená migrace dat z éry LocalDev (PREJMENOVANI §2):
+    /// existuje-li stará datová složka a nová ještě ne, přesune se atomicky
+    /// (stejný disk, bez kopírování a bez ztráty runtime/DB/registru).
+    /// Když nová složka už existuje, nic se neděje (stará zůstává nedotčená).
+    static func migrateLegacyDataIfNeeded(newBase: String) {
+        let fm = FileManager.default
+        let home = fm.homeDirectoryForCurrentUser.path
+        let oldBase = (home as NSString).appendingPathComponent("Library/Application Support/LocalDev")
+        guard fm.fileExists(atPath: oldBase), !fm.fileExists(atPath: newBase) else { return }
+        do {
+            try fm.moveItem(atPath: oldBase, toPath: newBase)
+            let stamp = ISO8601DateFormatter().string(from: Date())
+            let message = "[\(stamp)] Migrace dat LocalDev → LocalNest: přesunuto \(oldBase) → \(newBase)\n"
+            try? message.write(toFile: (newBase as NSString).appendingPathComponent("migration.log"),
+                               atomically: true, encoding: .utf8)
+            FileHandle.standardError.write(Data(message.utf8))
+        } catch {
+            FileHandle.standardError.write(Data(
+                "LocalNest: migraci dat ze složky LocalDev se nepodařilo provést (\(error)). Aplikace pokračuje s prázdnou novou složkou; stará data zůstala na místě.\n".utf8))
         }
     }
 
@@ -52,7 +79,7 @@ public struct AppPaths {
         let root = join("runtimes/\(kind)/\(bottle.versionKey)")
         let fm = FileManager.default
         guard let items = try? fm.contentsOfDirectory(atPath: root), items.count == 1 else {
-            throw LocalDevError.runtimeNotInstalled("\(kind) \(bottle.version) není nainstalovaný (spusťte start)")
+            throw LocalNestError.runtimeNotInstalled("\(kind) \(bottle.version) není nainstalovaný (spusťte start)")
         }
         return (root as NSString).appendingPathComponent(items[0])
     }
@@ -61,14 +88,14 @@ public struct AppPaths {
         let dir = try runtimeDir(kind: kind, phpVersion: phpVersion, manifest: manifest)
         let binDir = (dir as NSString).appendingPathComponent("bin")
         guard let items = try? FileManager.default.contentsOfDirectory(atPath: binDir) else {
-            throw LocalDevError.runtimeNotInstalled("\(kind): chybí složka bin")
+            throw LocalNestError.runtimeNotInstalled("\(kind): chybí složka bin")
         }
         // hlavní binárka se jmenuje jako druh (nginx/php/mariadbd leží v libexec u mariadb) — řeší volající podle kind
         let preferred = kind == "mariadb" ? "mariadbd" : kind
         if items.contains(preferred) {
             return (binDir as NSString).appendingPathComponent(preferred)
         }
-        throw LocalDevError.runtimeNotInstalled("\(kind): binárka \(preferred) nenalezena")
+        throw LocalNestError.runtimeNotInstalled("\(kind): binárka \(preferred) nenalezena")
     }
 
     public func ensureDirectories() throws {
@@ -82,7 +109,7 @@ public struct AppPaths {
     func join(_ sub: String) -> String { (base as NSString).appendingPathComponent(sub) }
 }
 
-public enum LocalDevError: Error, CustomStringConvertible {
+public enum LocalNestError: Error, CustomStringConvertible {
     case runtimeNotInstalled(String)
     case manifestNotFound
     case checksumMismatch(String)

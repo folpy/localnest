@@ -11,8 +11,8 @@ swiftc -swift-version 5 -parse-as-library \
   -target arm64-apple-macosx14.0 \
   -sdk "$SDK" \
   -o build/run_tests \
-  Sources/LocalDevCore/*.swift \
-  Tests/LocalDevTests/TestCases.swift \
+  Sources/LocalNestCore/*.swift \
+  Tests/LocalNestTests/TestCases.swift \
   Tests/Runner/main.swift
 
 echo "==> Spouštím testy…"

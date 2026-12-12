@@ -27,7 +27,7 @@ public final class DatabaseManager {
         progress("Inicializuji datové složky MariaDB…")
         let fm = FileManager.default
         let tmpRoot = (NSTemporaryDirectory() as NSString)
-            .appendingPathComponent("LocalDevMariaInit-\(UUID().uuidString)")
+            .appendingPathComponent("LocalNestMariaInit-\(UUID().uuidString)")
         try fm.createDirectory(atPath: tmpRoot, withIntermediateDirectories: true)
         defer { try? fm.removeItem(atPath: tmpRoot) }
         let basedirLink = (tmpRoot as NSString).appendingPathComponent("basedir")
@@ -43,7 +43,7 @@ public final class DatabaseManager {
         ])
         guard r.ok else {
             let detail = (r.stderr + "\n" + r.stdout).trimmingCharacters(in: .whitespacesAndNewlines)
-            throw LocalDevError.serviceFailed("Inicializace MariaDB selhala: \(detail)")
+            throw LocalNestError.serviceFailed("Inicializace MariaDB selhala: \(detail)")
         }
     }
 
@@ -74,7 +74,7 @@ public final class DatabaseManager {
         let sql = statements.joined(separator: "\n")
         let r = Shell.run(client, ["-S", processes.mariadbSocket, "-u", "root", "-e", sql])
         guard r.ok else {
-            throw LocalDevError.serviceFailed("Vytvoření databází selhalo: \(r.stderr)")
+            throw LocalNestError.serviceFailed("Vytvoření databází selhalo: \(r.stderr)")
         }
     }
 

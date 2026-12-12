@@ -10,7 +10,7 @@ public struct EngineStatus: Codable {
 }
 
 /// Fasáda jádra pro GUI i CLI — jediný vstupní bod operací (§5 zadání).
-public final class LocalDevEngine {
+public final class LocalNestEngine {
     public let paths: AppPaths
     public let manifest: ManifestFile
     public let store: RegistryStore
@@ -47,6 +47,24 @@ public final class LocalDevEngine {
             FileManager.default.fileExists(atPath: $0.path)
         }
         var secrets = store.loadSecrets()
+        // Jednorázová migrace hostů z éry LocalDev (*.localdev → *.localnest).
+        // Jména databází a účtů se záměrně NEmění (jinak by se rozbilo přihlášení).
+        var hostsMigrated = 0
+        for index in projects.indices where projects[index].host.hasSuffix(".localdev") {
+            projects[index].host = String(projects[index].host.dropLast(".localdev".count)) + ".localnest"
+            hostsMigrated += 1
+        }
+        if hostsMigrated > 0 {
+            let stamp = ISO8601DateFormatter().string(from: Date())
+            let line = "[\(stamp)] Migrace hostů *.localdev → *.localnest u \(hostsMigrated) projektů (jména databází zůstávají localdev_*).\n"
+            let logPath = (paths.base as NSString).appendingPathComponent("migration.log")
+            if let existing = try? String(contentsOfFile: logPath, encoding: .utf8) {
+                try? (existing + line).write(toFile: logPath, atomically: true, encoding: .utf8)
+            } else {
+                try? line.write(toFile: logPath, atomically: true, encoding: .utf8)
+            }
+            FileHandle.standardError.write(Data(line.utf8))
+        }
         let knownPaths = Set(projects.map { $0.path })
         let roots = defaultRoots() + extraRoots.filter { !defaultRoots().contains($0) }
         let discovered = ProjectDiscovery.scan(roots: roots).projects
@@ -54,20 +72,20 @@ public final class LocalDevEngine {
         for found in discovered where !knownPaths.contains(found.path) {
             let slug = Slug.unique(Slug.make(found.folderName),
                                    taken: Set(projects.map { $0.id }))
-            let dbName = "localdev_" + slug.replacingOccurrences(of: "-", with: "_")
+            let dbName = "localnest_" + slug.replacingOccurrences(of: "-", with: "_")
             // výchozí verze = doporučení advisor (je to jen nabídka, uživatel může změnit)
             let suggested = VersionAdvisor.suggest(path: found.path).version ?? .v83
             projects.append(Project(
                 id: slug, path: found.path, docroot: found.docroot,
                 framework: found.framework, phpVersion: suggested,
-                host: "\(slug).localdev",
+                host: "\(slug).localnest",
                 database: DatabaseAssignment(instance: "default-11.4", name: dbName, user: dbName)))
             let (password, updated) = store.secret(for: slug, in: secrets)
             _ = password
             secrets = updated
             changed = true
         }
-        if changed || projects.count != store.loadProjects().count {
+        if changed || hostsMigrated > 0 || projects.count != store.loadProjects().count {
             try store.saveProjects(projects)
             try store.saveSecrets(secrets)
         }
@@ -99,7 +117,7 @@ public final class LocalDevEngine {
         let dir = try paths.runtimeDir(kind: "php", phpVersion: version, manifest: manifest)
         let extensionsRoot = (dir as NSString).appendingPathComponent("lib/php")
         guard let items = try? FileManager.default.contentsOfDirectory(atPath: extensionsRoot) else {
-            throw LocalDevError.runtimeNotInstalled("PHP \(version.rawValue): chybí adresář extensionů")
+            throw LocalNestError.runtimeNotInstalled("PHP \(version.rawValue): chybí adresář extensionů")
         }
         for item in items {
             let candidate = (extensionsRoot as NSString).appendingPathComponent(item)
@@ -107,7 +125,7 @@ public final class LocalDevEngine {
                 return candidate
             }
         }
-        throw LocalDevError.runtimeNotInstalled("PHP \(version.rawValue): nenalezen opcache.so")
+        throw LocalNestError.runtimeNotInstalled("PHP \(version.rawValue): nenalezen opcache.so")
     }
 
     private func regenerateConfigs(projects: [Project]) throws {
@@ -150,7 +168,7 @@ public final class LocalDevEngine {
         let projects = try loadAll(extraRoots: extraRoots)
         let users = projects.filter { $0.phpVersion == version }.map { $0.id }
         if !users.isEmpty && !force {
-            throw LocalDevError.serviceFailed(
+            throw LocalNestError.serviceFailed(
                 "PHP \(version.rawValue) používají projekty: \(users.joined(separator: ", ")). Odebrání přes --force.")
         }
         if fpmRunning(version) { try? processes.stopFpm(version: version) }
@@ -168,7 +186,7 @@ public final class LocalDevEngine {
                               progress: @escaping (String) -> Void = { _ in }) throws -> Project {
         var projects = try loadAll(extraRoots: extraRoots)
         guard let index = projects.firstIndex(where: { $0.id == projectId }) else {
-            throw LocalDevError.serviceFailed("Projekt '\(projectId)' nenalezen (viz `localdev site list`)")
+            throw LocalNestError.serviceFailed("Projekt '\(projectId)' nenalezen (viz `localnest site list`)")
         }
         if installIfNeeded && !installedPhpVersions().contains(version) {
             try installer.ensureInstalled(phpVersions: [version], progress: progress)
@@ -185,7 +203,7 @@ public final class LocalDevEngine {
 
     // MARK: - shimy pro terminál (§9 Fáze 2 bod 4)
 
-    /// Zapíše `bin/php`, `bin/composer`, `bin/php-fpm` do Application Support/LocalDev/bin.
+    /// Zapíše `bin/php`, `bin/composer`, `bin/php-fpm` do Application Support/LocalNest/bin.
     /// Shim hledá `.php-version` od aktuální složky nahoru; bez něj bere nejvyšší nainstalovanou verzi.
     public func ensureShims() throws {
         try FileManager.default.createDirectory(atPath: paths.shimsDir, withIntermediateDirectories: true)
@@ -193,11 +211,15 @@ public final class LocalDevEngine {
         let versionList = PhpVersion.allCases.reversed().map { $0.rawValue }.joined(separator: " ")
         let resolver = """
         BASE="\(base)"
-        dir="$PWD"; ver=""
-        while [ "$dir" != "/" ]; do
-          if [ -f "$dir/.php-version" ]; then ver=$(tr -d ' \\r\\n\\t' < "$dir/.php-version"); break; fi
-          dir=$(dirname "$dir")
-        done
+        # přednost: LOCALNEST_* prostředí, pak staré LOCALDEV_* (otevřené terminály), pak .php-version
+        ver="${LOCALNEST_PHP_VERSION:-$LOCALDEV_PHP_VERSION}"
+        if [ -z "$ver" ]; then
+          dir="$PWD"
+          while [ "$dir" != "/" ]; do
+            if [ -f "$dir/.php-version" ]; then ver=$(tr -d ' \\r\\n\\t' < "$dir/.php-version"); break; fi
+            dir=$(dirname "$dir")
+          done
+        fi
         if [ -z "$ver" ]; then
           for v in \(versionList); do
             if [ -d "$BASE/runtimes/php/$v" ]; then ver="$v"; break; fi
@@ -211,26 +233,45 @@ public final class LocalDevEngine {
         }
         try writeShim("php", """
         #!/bin/zsh
-        # LocalDev php shim — verze podle .php-version v aktuální složce projektu (nebo nejvyšší nainstalovaná).
+        # LocalNest php shim — verze podle .php-version v aktuální složce projektu (nebo nejvyšší nainstalovaná).
         \(resolver)
         bin=$(echo "$BASE"/runtimes/php/$ver/*/bin/php)
-        if [ ! -x "$bin" ]; then echo "LocalDev: PHP ${ver:-?} není nainstalované (localdev php install ${ver:-<verze>})" >&2; exit 127; fi
+        if [ ! -x "$bin" ]; then echo "LocalNest: PHP ${ver:-?} není nainstalované (localnest php install ${ver:-<verze>})" >&2; exit 127; fi
         exec "$bin" "$@"
         """)
         try writeShim("php-fpm", """
         #!/bin/zsh
-        # LocalDev php-fpm shim — verze podle .php-version (nebo nejvyšší nainstalovaná).
+        # LocalNest php-fpm shim — verze podle .php-version (nebo nejvyšší nainstalovaná).
         \(resolver)
         bin=$(echo "$BASE"/runtimes/php/$ver/*/sbin/php-fpm)
-        if [ ! -x "$bin" ]; then echo "LocalDev: PHP ${ver:-?} není nainstalované" >&2; exit 127; fi
+        if [ ! -x "$bin" ]; then echo "LocalNest: PHP ${ver:-?} není nainstalované" >&2; exit 127; fi
         exec "$bin" "$@"
         """)
         try writeShim("composer", """
         #!/bin/zsh
-        # LocalDev composer shim — běží pod PHP verze aktuálního projektu.
+        # LocalNest composer shim — běží pod PHP verze aktuálního projektu.
         BASE="\(base)"
         exec "$(dirname "$0")/php" "$BASE/runtimes/tools/composer.phar" "$@"
         """)
+        // aliasy CLI: `localnest` (nový název) + `localdev` (dočasný alias z éry LocalDev,
+        // odstraní se ve Fázi 5 — do té doby nesmí skriptům s `localdev` přestat fungovat)
+        var cliTarget: String?
+        let argv0 = ProcessInfo.processInfo.arguments.first ?? ""
+        let argv0Base = (argv0 as NSString).lastPathComponent
+        if argv0Base == "localnest" || argv0Base == "localdev" {
+            cliTarget = argv0.hasPrefix("/") ? argv0 :
+                ((FileManager.default.currentDirectoryPath as NSString).appendingPathComponent(argv0) as NSString).standardizingPath
+        } else if let bundled = Bundle.main.path(forResource: "localnest", ofType: nil) {
+            cliTarget = bundled
+        }
+        if let cliTarget {
+            for alias in ["localnest", "localdev"] {
+                let aliasPath = (paths.shimsDir as NSString).appendingPathComponent(alias)
+                if aliasPath != cliTarget {
+                    try writeShim(alias, "#!/bin/sh\nexec \"\(cliTarget)\" \"$@\"\n")
+                }
+            }
+        }
     }
 
     // MARK: - exec pro agenty (§10.3)
@@ -254,18 +295,18 @@ public final class LocalDevEngine {
     /// (shimy mají přednost). Vrací exit kód procesu.
     @discardableResult
     public func exec(projectId: String, argv: [String], extraRoots: [String] = []) throws -> Int32 {
-        guard !argv.isEmpty else { throw LocalDevError.serviceFailed("Chybí příkaz pro exec") }
+        guard !argv.isEmpty else { throw LocalNestError.serviceFailed("Chybí příkaz pro exec") }
         let projects = try loadAll(extraRoots: extraRoots)
         guard let project = projects.first(where: { $0.id == projectId }) else {
-            throw LocalDevError.serviceFailed("Projekt '\(projectId)' nenalezen (viz `localdev site list`)")
+            throw LocalNestError.serviceFailed("Projekt '\(projectId)' nenalezen (viz `localnest site list`)")
         }
         try ensureShims()
         let phpBin = try paths.phpBinary(version: project.phpVersion, manifest: manifest)
         var environment = ProcessInfo.processInfo.environment
         environment["PATH"] = paths.shimsDir + ":" + (environment["PATH"] ?? "")
-        environment["LOCALDEV_PHP"] = phpBin
-        environment["LOCALDEV_PROJECT"] = project.id
-        environment["LOCALDEV_PHP_VERSION"] = project.phpVersion.rawValue
+        environment["LOCALNEST_PHP"] = phpBin
+        environment["LOCALNEST_PROJECT"] = project.id
+        environment["LOCALNEST_PHP_VERSION"] = project.phpVersion.rawValue
 
         let executable: String
         let args: [String]
@@ -281,7 +322,7 @@ public final class LocalDevEngine {
         default:
             let dirs = [paths.shimsDir] + (environment["PATH"] ?? "").components(separatedBy: ":")
             guard let resolved = ExecResolver.resolve(name: argv[0], searchDirs: dirs) else {
-                throw LocalDevError.serviceFailed("Příkaz '\(argv[0])' nebyl nalezen v PATH")
+                throw LocalNestError.serviceFailed("Příkaz '\(argv[0])' nebyl nalezen v PATH")
             }
             executable = resolved; args = Array(argv.dropFirst())
         }
@@ -302,19 +343,19 @@ public final class LocalDevEngine {
         return process.terminationStatus
     }
 
-    /// Řádky pro `eval $(localdev env <projekt>)` v shellu agenta.
+    /// Řádky pro `eval $(localnest env <projekt>)` v shellu agenta.
     public func envLines(projectId: String, extraRoots: [String] = []) throws -> [String] {
         let projects = try loadAll(extraRoots: extraRoots)
         guard let project = projects.first(where: { $0.id == projectId }) else {
-            throw LocalDevError.serviceFailed("Projekt '\(projectId)' nenalezen (viz `localdev site list`)")
+            throw LocalNestError.serviceFailed("Projekt '\(projectId)' nenalezen (viz `localnest site list`)")
         }
         let phpBin = try paths.phpBinary(version: project.phpVersion, manifest: manifest)
         return [
             "export PATH=\"\(paths.shimsDir):$PATH\"",
-            "export LOCALDEV_PHP=\"\(phpBin)\"",
-            "export LOCALDEV_PROJECT=\"\(project.id)\"",
-            "export LOCALDEV_PHP_VERSION=\"\(project.phpVersion.rawValue)\"",
-            "export LOCALDEV_HOST=\"\(project.host)\"",
+            "export LOCALNEST_PHP=\"\(phpBin)\"",
+            "export LOCALNEST_PROJECT=\"\(project.id)\"",
+            "export LOCALNEST_PHP_VERSION=\"\(project.phpVersion.rawValue)\"",
+            "export LOCALNEST_HOST=\"\(project.host)\"",
         ]
     }
 
@@ -359,7 +400,7 @@ public final class LocalDevEngine {
             try processes.startMariaDB()
         }
         guard database.ping() else {
-            throw LocalDevError.serviceFailed("MariaDB neodpovídá na ping přes socket")
+            throw LocalNestError.serviceFailed("MariaDB neodpovídá na ping přes socket")
         }
         progress("Vytvářím databáze projektů…")
         try database.ensureProjectDatabases(projects: projects, secrets: store.loadSecrets())
@@ -381,7 +422,7 @@ public final class LocalDevEngine {
             Thread.sleep(forTimeInterval: 0.3)
         }
         guard healthy else {
-            throw LocalDevError.serviceFailed("Nginx na portu \(ports.http) neodpovídá — viz logy v \(paths.logs)")
+            throw LocalNestError.serviceFailed("Nginx na portu \(ports.http) neodpovídá — viz logy v \(paths.logs)")
         }
         progress("Stack běží na http://127.0.0.1:\(ports.http)")
         return status(projects: projects)
