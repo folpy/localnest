@@ -30,25 +30,43 @@ Použití:
   localdev stop [--json]
   localdev restart [--json]
   localdev site list [--json]
+  localdev site set-php <projekt> <verze> [--yes] [--json]
+  localdev php versions [--installed] [--json]
+  localdev php install <verze> [--json]
+  localdev php remove <verze> [--yes] [--json]
+  localdev exec <projekt> -- <příkaz…>
+  localdev env <projekt>
   localdev logs [projekt] [access|error] [--tail N]
 """
 
 let argv = Array(CommandLine.arguments.dropFirst())
 let json = argv.contains("--json")
+let assumeYes = argv.contains("--yes")
+let onlyInstalled = argv.contains("--installed")
 var tailLines = 50
 var positional: [String] = []
 var i = 0
 while i < argv.count {
     let arg = argv[i]
+    if arg == "--" {
+        positional += argv[(i + 1)...]
+        break
+    }
     if arg == "--tail", i + 1 < argv.count, let n = Int(argv[i + 1]) {
         tailLines = n; i += 2; continue
     }
-    if arg.hasPrefix("-") && arg != "--json" {
+    if arg.hasPrefix("-") && arg != "--json" && arg != "--yes" && arg != "--installed" {
         printError("Neznámý přepínač \(arg)", json: json)
         exit(2)
     }
-    if arg != "--json" { positional.append(arg) }
+    if arg != "--json" && arg != "--yes" && arg != "--installed" { positional.append(arg) }
     i += 1
+}
+
+func confirm(_ question: String) -> Bool {
+    print("\(question) [ano/ne]")
+    guard let answer = readLine() else { return false }
+    return ["a", "ano", "y", "yes"].contains(answer.trimmingCharacters(in: .whitespaces).lowercased())
 }
 
 if positional.isEmpty || positional[0] == "--help" || positional[0] == "help" {
@@ -128,8 +146,7 @@ do {
         if json { printJSON(statusOutput(status)) } else { humanStatus(status) }
 
     case "start":
-        _ = try engine.loadAll(extraRoots: fixtureRoots())
-        let status = try engine.startAll(progress: progress)
+        let status = try engine.startAll(extraRoots: fixtureRoots(), progress: progress)
         if json { printJSON(statusOutput(status)) } else { humanStatus(status) }
 
     case "stop":
@@ -138,13 +155,33 @@ do {
         if json { printJSON(statusOutput(status)) } else { humanStatus(status) }
 
     case "restart":
-        _ = try engine.loadAll(extraRoots: fixtureRoots())
-        let status = try engine.restartAll(progress: progress)
+        let status = try engine.restartAll(extraRoots: fixtureRoots(), progress: progress)
         if json { printJSON(statusOutput(status)) } else { humanStatus(status) }
 
     case "site":
+        if positional.count >= 2 && positional[1] == "set-php" {
+            guard positional.count >= 4, let version = PhpVersion(rawValue: positional[3]) else {
+                printError("Použití: localdev site set-php <projekt> <verze> [--yes] [--json]; platné verze: \(PhpVersion.allCases.map { $0.rawValue }.joined(separator: ", "))", json: json)
+                exit(2)
+            }
+            let projectId = positional[2]
+            if !json && !assumeYes {
+                guard confirm("Nastavit projektu \(projectId) PHP \(version.rawValue) (zapíše .php-version do složky projektu)?") else {
+                    print("Zrušeno"); exit(0)
+                }
+            }
+            let project = try engine.setPhpVersion(projectId: projectId, version: version,
+                                                    extraRoots: fixtureRoots(), progress: progress)
+            struct SetPhpOutput: Codable {
+                var id: String; var phpVersion: String; var phpVersionFile: String
+            }
+            let out = SetPhpOutput(id: project.id, phpVersion: project.phpVersion.rawValue,
+                                   phpVersionFile: (project.path as NSString).appendingPathComponent(".php-version"))
+            if json { printJSON(out) } else { print("\(project.id): PHP \(project.phpVersion.rawValue)") }
+            break
+        }
         guard positional.count >= 2 && positional[1] == "list" else {
-            printError("Podporováno je jen `localdev site list`", json: json)
+            printError("Podporováno je `localdev site list` a `localdev site set-php <projekt> <verze>`", json: json)
             exit(2)
         }
         let projects = try engine.loadAll(extraRoots: fixtureRoots())
@@ -152,12 +189,17 @@ do {
             var id: String; var path: String; var host: String
             var phpVersion: String; var framework: String; var docroot: String
             var database: String; var databaseUser: String; var databaseInstance: String
+            var suggestedPhpVersion: String?
+            var suggestionReason: String
         }
-        let rows = projects.map {
-            SiteRow(id: $0.id, path: $0.path, host: $0.host, phpVersion: $0.phpVersion.rawValue,
-                    framework: $0.framework.rawValue, docroot: $0.docroot,
-                    database: $0.database.name, databaseUser: $0.database.user,
-                    databaseInstance: $0.database.instance)
+        let rows = projects.map { project -> SiteRow in
+            let suggestion = VersionAdvisor.suggest(path: project.path)
+            return SiteRow(id: project.id, path: project.path, host: project.host, phpVersion: project.phpVersion.rawValue,
+                    framework: project.framework.rawValue, docroot: project.docroot,
+                    database: project.database.name, databaseUser: project.database.user,
+                    databaseInstance: project.database.instance,
+                    suggestedPhpVersion: suggestion.version?.rawValue,
+                    suggestionReason: suggestion.reason)
         }
         if json {
             printJSON(rows)
@@ -166,6 +208,96 @@ do {
                 print("\(r.id)  http://\(r.host)  PHP \(r.phpVersion)  \(r.framework)  \(r.path)")
             }
             print("Celkem projektů: \(rows.count)")
+        }
+
+    case "php":
+        guard positional.count >= 2 else {
+            printError("Použití: localdev php versions|install|remove …", json: json)
+            exit(2)
+        }
+        switch positional[1] {
+        case "versions":
+            let installed = engine.installedPhpVersions()
+            let supported = engine.supportedPhpVersions()
+            struct VersionRow: Codable {
+                var version: String; var installed: Bool; var supported: Bool
+                var sizeBytes: Int64?; var legacy: Bool
+            }
+            func treeSize(_ version: PhpVersion) -> Int64? {
+                let dir = (engine.paths.runtimes as NSString).appendingPathComponent("php/\(version.rawValue)")
+                guard FileManager.default.fileExists(atPath: dir) else { return nil }
+                var total: Int64 = 0
+                if let enumerator = FileManager.default.enumerator(atPath: dir) {
+                    for case let item as String in enumerator {
+                        let full = (dir as NSString).appendingPathComponent(item)
+                        if let attrs = try? FileManager.default.attributesOfItem(atPath: full),
+                           attrs[.type] as? FileAttributeType == .typeRegular,
+                           let size = attrs[.size] as? NSNumber {
+                            total += size.int64Value
+                        }
+                    }
+                }
+                return total
+            }
+            var rows = PhpVersion.allCases.compactMap { version -> VersionRow? in
+                let isInstalled = installed.contains(version)
+                if onlyInstalled && !isInstalled { return nil }
+                return VersionRow(version: version.rawValue, installed: isInstalled,
+                                  supported: supported.contains(version),
+                                  sizeBytes: treeSize(version), legacy: version.isLegacy)
+            }
+            if json {
+                printJSON(rows)
+            } else {
+                if rows.isEmpty { print("Žádné nainstalované verze PHP") }
+                for r in rows {
+                    let sizeText = r.sizeBytes.map { " \($0 / 1024 / 1024) MB" } ?? ""
+                    print("PHP \(r.version)\(r.legacy ? " (stará verze — jen lokálně)" : "")\(r.installed ? " nainstalováno\(sizeText)" : " nenainstalováno")")
+                }
+            }
+            _ = rows
+        case "install":
+            guard positional.count >= 3, let version = PhpVersion(rawValue: positional[2]) else {
+                printError("Použití: localdev php install <verze>; platné verze: \(PhpVersion.allCases.map { $0.rawValue }.joined(separator: ", "))", json: json)
+                exit(2)
+            }
+            try engine.installPhpVersion(version, extraRoots: fixtureRoots(), progress: progress)
+            struct InstallOutput: Codable { var version: String; var installed: Bool }
+            if json { printJSON(InstallOutput(version: version.rawValue, installed: true)) }
+            else { print("PHP \(version.rawValue) nainstalováno") }
+        case "remove":
+            guard positional.count >= 3, let version = PhpVersion(rawValue: positional[2]) else {
+                printError("Použití: localdev php remove <verze> [--yes]", json: json)
+                exit(2)
+            }
+            if !json && !assumeYes {
+                guard confirm("Odebrat PHP \(version.rawValue) z disku?") else { print("Zrušeno"); exit(0) }
+            }
+            try engine.removePhpVersion(version, force: assumeYes, extraRoots: fixtureRoots())
+            struct RemoveOutput: Codable { var version: String; var removed: Bool }
+            if json { printJSON(RemoveOutput(version: version.rawValue, removed: true)) }
+            else { print("PHP \(version.rawValue) odebráno") }
+        default:
+            printError("Neznámý příkaz php \(positional[1]) (versions|install|remove)", json: json)
+            exit(2)
+        }
+
+    case "exec":
+        guard positional.count >= 3 else {
+            printError("Použití: localdev exec <projekt> -- <příkaz…>", json: json)
+            exit(2)
+        }
+        let code = try engine.exec(projectId: positional[1], argv: Array(positional.dropFirst(2)),
+                                   extraRoots: fixtureRoots())
+        if code != 0 { exit(code) }
+
+    case "env":
+        guard positional.count >= 2 else {
+            printError("Použití: localdev env <projekt>", json: json)
+            exit(2)
+        }
+        for line in try engine.envLines(projectId: positional[1], extraRoots: fixtureRoots()) {
+            print(line)
         }
 
     case "logs":

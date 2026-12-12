@@ -5,6 +5,15 @@ import Foundation
 public struct ManifestFile: Codable {
     public var manifestVersion: Int
     public var bottles: [BottleEntry]
+    public var tools: [ToolEntry]?
+
+    /// Pomocný nástroj (např. Composer phar) stahovaný mimo GHCR lahve.
+    public struct ToolEntry: Codable, Equatable {
+        public var id: String
+        public var version: String
+        public var url: String
+        public var sha256: String
+    }
 
     public struct BottleTag: Codable, Equatable {
         public var url: String
@@ -18,11 +27,17 @@ public struct ManifestFile: Codable {
         public var version: String  // např. "8.3.37"
         public var bottles: [String: BottleTag]
         public var sizeBytes: Int?
+        /// Uzavření závislostí této lahve (jen hlavní stromy; pro dep záznamy nil).
+        public var deps: [String]?
 
         /// Klíč složky runtime stromu: u verzí z názvu formule ("8.3"), jinak plná verze.
+        /// Core `php` (8.6.0) používá major.minor ("8.6"), aby seděl na PhpVersion.
         public var versionKey: String {
             if let at = id.lastIndex(of: "@") {
                 return String(id[id.index(after: at)...])
+            }
+            if kind == "php" {
+                return version.components(separatedBy: ".").prefix(2).joined(separator: ".")
             }
             return version
         }
@@ -58,9 +73,16 @@ public struct ManifestFile: Codable {
         }
     }
 
-    /// Načtení manifestu: prostředí → vedle spustitelného souboru → bundle Resources
-    /// → vývojové umístění v repozitáři (Scripts/manifest.json hledaný po složkách nahoru).
-    public static func load() throws -> ManifestFile {
+    /// Cesta k souboru manifestu podle stejných pravidel jako load() (pro build skript PHP 5.6).
+    public static func locatePath() -> String? {
+        for candidate in searchCandidates() {
+            let path = (candidate as NSString).standardizingPath
+            if FileManager.default.fileExists(atPath: path) { return path }
+        }
+        return nil
+    }
+
+    private static func searchCandidates() -> [String] {
         var candidates: [String] = []
         if let env = ProcessInfo.processInfo.environment["LOCALDEV_MANIFEST"], !env.isEmpty {
             candidates.append(env)
@@ -81,16 +103,16 @@ public struct ManifestFile: Codable {
             dir = (dir as NSString).deletingLastPathComponent
             if dir.isEmpty || dir == "/" { break }
         }
-        let fm = FileManager.default
-        for candidate in candidates {
-            let path = (candidate as NSString).standardizingPath
-            guard fm.fileExists(atPath: path),
-                  let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
-                  let manifest = try? JSONDecoder().decode(ManifestFile.self, from: data) else {
-                continue
-            }
-            return manifest
+        return candidates
+    }
+
+    /// Načtení manifestu z prvního nalezeného umístění (viz locatePath).
+    public static func load() throws -> ManifestFile {
+        guard let path = locatePath(),
+              let data = try? Data(contentsOf: URL(fileURLWithPath: path)),
+              let manifest = try? JSONDecoder().decode(ManifestFile.self, from: data) else {
+            throw LocalDevError.manifestNotFound
         }
-        throw LocalDevError.manifestNotFound
+        return manifest
     }
 }

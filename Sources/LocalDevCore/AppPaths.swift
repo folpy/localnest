@@ -24,6 +24,9 @@ public struct AppPaths {
     public var logs: String { join("logs") }
     public var mariadbData: String { join("mariadb-data/default-11.4") }
     public var certs: String { join("certs") }
+    public var shimsDir: String { join("bin") }          // php/composer shimy pro PATH agentů (§10.3)
+    public var toolsDir: String { join("runtimes/tools") }
+    public var composerPhar: String { (toolsDir as NSString).appendingPathComponent("composer.phar") }
     public var projectsFile: String { join("projects.json") }
     public var secretsFile: String { join("secrets.json") }
     public var settingsFile: String { join("settings.json") }

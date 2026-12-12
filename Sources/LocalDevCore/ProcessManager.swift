@@ -102,6 +102,18 @@ public final class ProcessManager {
         _ = try runOrThrow(nginx, ["-c", conf, "-p", paths.run, "-g", "daemon on;"], "Start Nginx")
     }
 
+    /// Reload po změně konfigurace (přepnutí PHP verze projektu): nejdřív `nginx -t`,
+    /// při chybě zůstává běžet starý platný config (§5 zadání).
+    public func reloadNginx() throws {
+        guard let pid = nginxPid() else { return }
+        let nginx = try paths.nginxBinary(manifest: manifest)
+        guard isOurProcess(pid: pid, expectedBinaryPath: nginx) else { return }
+        _ = try runOrThrow(nginx, ["-t", "-c", paths.run + "/nginx.conf", "-p", paths.run],
+                           "Ověření nginx konfigurace před reloadem")
+        _ = try runOrThrow(nginx, ["-c", paths.run + "/nginx.conf", "-p", paths.run, "-s", "reload"],
+                           "Reload Nginx")
+    }
+
     public func stopNginx() throws {
         guard let pid = nginxPid() else { return }
         let nginx = try paths.nginxBinary(manifest: manifest)

@@ -29,9 +29,6 @@ public enum PhpVersion: String, Codable, CaseIterable, Comparable {
         }
     }
 
-    /// Verze, které Fáze 1 skutečně instaluje (jedna vzorková; další doplní Fáze 2).
-    public static let phase1Installed: [PhpVersion] = [.v83]
-
     public static func < (lhs: PhpVersion, rhs: PhpVersion) -> Bool {
         allCases.firstIndex(of: lhs)! < allCases.firstIndex(of: rhs)!
     }

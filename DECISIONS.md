@@ -284,3 +284,64 @@ prořezání až podle potřeby disku). MAMP ani cizí projekty nedotčeny (ově
 **Další krok: Fáze 2** — všechny PHP verze vč. 5.6, per-projekt přiřazení,
 shimy. **mcrypt u 5.6 ověřit na `ps16`/`bezvatriko`**; pokud by chybějící mcrypt
 některý projekt zablokoval, nejdřív hlásit uživateli, teprve pak řešit náhradu.
+
+---
+
+## 12. Fáze 2 — dokončeno 12. 12. 2026 (mcrypt brána + multi-PHP)
+
+### Brána mcrypt (první krok Fáze 2, podle pokynu uživatele)
+
+- Staticky: `ps16` má v `Rijndael` OpenSSL cestu před mcrypt (funguje i bez mcrypt,
+  ověřeno roundtripem). **`bezvatriko` volá `mcrypt_encrypt()` přímo, bez náhrady**
+  → pod lahví PHP 5.6 prokazatelný `Fatal error: Call to undefined function
+  mcrypt_encrypt()`. Podle pokynu jsme se zastavili a hlásili; uživatel zvolil
+  **vlastní PHP 5.6 s mcrypt**.
+- **Vlastní build** (`Scripts/build-php56-mcrypt.sh`, instaluje se přes
+  `localdev php install 5.6` i automaticky při startu s projekty na 5.6):
+  zdroje shivam backports 5.6.40 + configure dle jeho formule + `--with-mcrypt`;
+  libmcrypt 2.5.8 se kompiluje **staticky** (žádná nová runtime závislost);
+  závislosti se berou jako lahve z manifestu a jejich `@@HOMEBREW_*@@` cesty se
+  přepisují na skutečný pracovní adresář (jinak by build PHP za běhu nenašel
+  knihovny). Systémové knihovny (iconv, zlib, bz2, xml2, xslt, edit, krb5, sasl)
+  se configure předávají přes falešný „sysroot“ prefix jen se symlinky na SDK
+  stuby — jinak SDK `-L` stíní lahvové knihovny (konkrétně systémová libsqlite3
+  bez `load_extension`); pro ext/sqlite3 se proto definuje
+  `SQLITE_OMIT_LOAD_EXTENSION` (loadExtension nikdo z projektů nepotřebuje).
+  Build nástroje na tomto stroji: do Homebrewu se doinstalovaly `autoconf`,
+  `re2c`, `bison` (keg-only) — jen pro kompilaci, runtime na nich nezávisí.
+- **OPcache nález:** optimalizátor OPcache vlastního buildu padá SIGBUS při
+  zápisu do sdílené paměti (`zend_block_optimization`, crash report). V generované
+  `php.ini` má proto PHP 5.6 trvale `opcache.optimization_level=0` (cache běží,
+  jen bez optimalizačních průchodů).
+- **Ověření na schválených projektech:** oběma (`ps16`, `bezvatriko`) byla vědomě
+  přiřazena verze 5.6 (registr + `.php-version`). Úvodní stránky obou e-shopů
+  odpověděly pod LocalDev PHP 5.6 s **HTTP 200**, v error logu žádná mcrypt chyba.
+  (Pro test byla DB dočasně směrovaná na MAMP socket — projekty mají v nastavení
+  údaje MAMPu; generované ini to už neobsahuje, napojení na LocalDev MariaDB je
+  součástí migrace ve Fázi 4.)
+
+### Multi-PHP a ovládání
+
+- Manifest pokrývá **5.6, 7.0–7.4, 8.0–8.5 (shivam lahve) a 8.6 (core)**; každá
+  verze nese vlastní uzavření závislostí. Instalace je na vyžádání
+  (`localdev php install <verze>`, v GUI pickerem s následnou instalací);
+  fyzicky nainstalovené jsou 5.6 (vlastní build, ~150 MB) a 8.3 (~160 MB).
+- Pool na verzi, per-projekt přiřazení přes registr + `.php-version`,
+  přepnutí = přegenerování + reload Nginxu + start poolu (ověřeno přepnutím
+  fixture 8.3→5.6→8.3 bez restartu). Shimy `php`/`composer`/`php-fpm` v
+  `Application Support/LocalDev/bin` (hledají `.php-version` nahoru od cwd);
+  `localdev exec <projekt> -- …` a `localdev env <projekt>` pro agenty;
+  Composer **2.2.25 LTS** (funguje na 5.6 i 8.3) jako nástroj aplikace.
+- Doporučení verze (`VersionAdvisor`): konkrétní PS verze → composer constraint
+  → PS 1.6 heuristika → WP odhad; výsledek je v `site list --json` jako nabídka
+  s důvodem, nikdy se nenastavuje samo.
+- GUI: PHP verze projektu je dropdown všech podporovaných verzí (chybějící se
+  po výběru nainstaluje) — dál jen výběr, žádné psaní.
+
+**Ověření:** `run_tests.sh` 55/55; `smoke.sh` (Fáze 1) OK; nový `smoke-phase2.sh`
+OK (současný běh 5.6+8.3 s odlišnými `phpversion()`, shim v projektové složce,
+exec+composer pod oběma verzemi, přepnutí bez restartu, po stopu bez sirotků).
+Stack i aplikace po dokončení běží (HTTP 8081, MariaDB 13306).
+
+**Další krok: Fáze 3** — plné GUI obrazovky (detail projektu, nastavení jen
+výběrem) + povinná kontrola UX/UI podle §10.8 od prvního prototypu.

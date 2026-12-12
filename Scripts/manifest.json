@@ -1,5 +1,5 @@
 {
- "manifestVersion": 1,
+ "manifestVersion": 2,
  "bottles": [
   {
    "id": "aom",
@@ -148,6 +148,34 @@
     }
    },
    "sizeBytes": 791862
+  },
+  {
+   "id": "capstone",
+   "kind": "dep",
+   "version": "5.0.9",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/capstone/blobs/sha256:6b31fe379681e2c0778e30b3516cdfc2cfdff6424f666463643f1507039daf0b",
+     "sha256": "6b31fe379681e2c0778e30b3516cdfc2cfdff6424f666463643f1507039daf0b",
+     "tokenScope": "repository:homebrew/core/capstone:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/capstone/blobs/sha256:136ef83fb2c78de33a0500d8e9d3628eb1db37d4ef00496e8027e00a5918eb33",
+     "sha256": "136ef83fb2c78de33a0500d8e9d3628eb1db37d4ef00496e8027e00a5918eb33",
+     "tokenScope": "repository:homebrew/core/capstone:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/capstone/blobs/sha256:a6fbf1343829afa5521e8fdba9f0d05246cad3c8caf4833af6d826baaf0db795",
+     "sha256": "a6fbf1343829afa5521e8fdba9f0d05246cad3c8caf4833af6d826baaf0db795",
+     "tokenScope": "repository:homebrew/core/capstone:pull"
+    },
+    "arm64_sonoma": {
+     "url": "https://ghcr.io/v2/homebrew/core/capstone/blobs/sha256:bbe5f0825fb2511229677b4cd56d88b7c85efc88b537acfc77c41266424983ae",
+     "sha256": "bbe5f0825fb2511229677b4cd56d88b7c85efc88b537acfc77c41266424983ae",
+     "tokenScope": "repository:homebrew/core/capstone:pull"
+    }
+   },
+   "sizeBytes": 3367249
   },
   {
    "id": "curl",
@@ -390,6 +418,34 @@
    "sizeBytes": 32063877
   },
   {
+   "id": "jpeg",
+   "kind": "dep",
+   "version": "10",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/jpeg/blobs/sha256:4ad5ccc9463c57cce4ace5bb03feafa47c94cd4eac1441638a057d5802d5b1ac",
+     "sha256": "4ad5ccc9463c57cce4ace5bb03feafa47c94cd4eac1441638a057d5802d5b1ac",
+     "tokenScope": "repository:homebrew/core/jpeg:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/jpeg/blobs/sha256:9c9a77dbf6f8e31baaf5fcf343a8ce66d368a98239d70395f151a92931965757",
+     "sha256": "9c9a77dbf6f8e31baaf5fcf343a8ce66d368a98239d70395f151a92931965757",
+     "tokenScope": "repository:homebrew/core/jpeg:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/jpeg/blobs/sha256:bfff2e53bb277e547ff825933f99e02d8f8f38f42ca6d971f76ccfb09b4fd5f4",
+     "sha256": "bfff2e53bb277e547ff825933f99e02d8f8f38f42ca6d971f76ccfb09b4fd5f4",
+     "tokenScope": "repository:homebrew/core/jpeg:pull"
+    },
+    "arm64_sonoma": {
+     "url": "https://ghcr.io/v2/homebrew/core/jpeg/blobs/sha256:a89d936c43d5bede6e4cbbf13c4c5da7a44ac7487560dfbaac56b86e0e4027ac",
+     "sha256": "a89d936c43d5bede6e4cbbf13c4c5da7a44ac7487560dfbaac56b86e0e4027ac",
+     "tokenScope": "repository:homebrew/core/jpeg:pull"
+    }
+   },
+   "sizeBytes": 312277
+  },
+  {
    "id": "jpeg-turbo",
    "kind": "dep",
    "version": "3.2.1",
@@ -490,6 +546,29 @@
     }
    },
    "sizeBytes": 353311
+  },
+  {
+   "id": "libffi",
+   "kind": "dep",
+   "version": "3.8.3",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/libffi/blobs/sha256:4204300c0da4b37f954dae5b9758a9ed130669d03c9dfbca6ff9326e0fee22eb",
+     "sha256": "4204300c0da4b37f954dae5b9758a9ed130669d03c9dfbca6ff9326e0fee22eb",
+     "tokenScope": "repository:homebrew/core/libffi:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/libffi/blobs/sha256:6d7501c8356dd3d2adbe7415e76c62a8a17b164d9a865a3e4012f91694c0b6a4",
+     "sha256": "6d7501c8356dd3d2adbe7415e76c62a8a17b164d9a865a3e4012f91694c0b6a4",
+     "tokenScope": "repository:homebrew/core/libffi:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/libffi/blobs/sha256:431e90ee6a5321dbfe5ef4080a95cde6d2dbfa848799a35c0f1ccff2a2f5242e",
+     "sha256": "431e90ee6a5321dbfe5ef4080a95cde6d2dbfa848799a35c0f1ccff2a2f5242e",
+     "tokenScope": "repository:homebrew/core/libffi:pull"
+    }
+   },
+   "sizeBytes": 362519
   },
   {
    "id": "libnghttp2",
@@ -788,6 +867,136 @@
    "sizeBytes": 1263882
   },
   {
+   "id": "libx11",
+   "kind": "dep",
+   "version": "1.8.14",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/libx11/blobs/sha256:f16e804d426ea8b43df43c0a6207a106a342b35275e5c061ec8f89ad032140a1",
+     "sha256": "f16e804d426ea8b43df43c0a6207a106a342b35275e5c061ec8f89ad032140a1",
+     "tokenScope": "repository:homebrew/core/libx11:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/libx11/blobs/sha256:38fbafb4e0ff48cf924f110e1e11442df06091298dfce50b82866dcb7355cb1b",
+     "sha256": "38fbafb4e0ff48cf924f110e1e11442df06091298dfce50b82866dcb7355cb1b",
+     "tokenScope": "repository:homebrew/core/libx11:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/libx11/blobs/sha256:fdc6503c67fb5814bf7de665629b8dbda0807eda7b07d3c2668807768b4ae103",
+     "sha256": "fdc6503c67fb5814bf7de665629b8dbda0807eda7b07d3c2668807768b4ae103",
+     "tokenScope": "repository:homebrew/core/libx11:pull"
+    }
+   },
+   "sizeBytes": 2235050
+  },
+  {
+   "id": "libxau",
+   "kind": "dep",
+   "version": "1.0.12",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxau/blobs/sha256:f880b5b3db6ef66ecebc49402c2ed48ffb00e288340f056f077f9f83c82ab3be",
+     "sha256": "f880b5b3db6ef66ecebc49402c2ed48ffb00e288340f056f077f9f83c82ab3be",
+     "tokenScope": "repository:homebrew/core/libxau:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxau/blobs/sha256:503040606c5d29dd415f2c8dcba7e181d259e4cdff02d1d8bde4e9ea5244765a",
+     "sha256": "503040606c5d29dd415f2c8dcba7e181d259e4cdff02d1d8bde4e9ea5244765a",
+     "tokenScope": "repository:homebrew/core/libxau:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxau/blobs/sha256:e8a5fedbd9e5c49f10006171decc5b1e56c48fbd4267e7668f813e47c0da984f",
+     "sha256": "e8a5fedbd9e5c49f10006171decc5b1e56c48fbd4267e7668f813e47c0da984f",
+     "tokenScope": "repository:homebrew/core/libxau:pull"
+    },
+    "arm64_sonoma": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxau/blobs/sha256:418c0c03e6422ba74ca2d59b38b6cd01103587ad859932b0bc3519a3f9e26e23",
+     "sha256": "418c0c03e6422ba74ca2d59b38b6cd01103587ad859932b0bc3519a3f9e26e23",
+     "tokenScope": "repository:homebrew/core/libxau:pull"
+    }
+   },
+   "sizeBytes": 33301
+  },
+  {
+   "id": "libxcb",
+   "kind": "dep",
+   "version": "1.17.0",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxcb/blobs/sha256:36791e448c61f28491e742e9150ec78c13c8ef7f734a2a51b024cf189ed08d46",
+     "sha256": "36791e448c61f28491e742e9150ec78c13c8ef7f734a2a51b024cf189ed08d46",
+     "tokenScope": "repository:homebrew/core/libxcb:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxcb/blobs/sha256:059edd054b17234abb0ce8a34dcbbd927e104445d09a3f5904ea82f7c5aa7ded",
+     "sha256": "059edd054b17234abb0ce8a34dcbbd927e104445d09a3f5904ea82f7c5aa7ded",
+     "tokenScope": "repository:homebrew/core/libxcb:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxcb/blobs/sha256:cce8d9e12c3f0b2fdbffbb3f7ba02f7e25cf3fa495b3e759d34a6264599543b3",
+     "sha256": "cce8d9e12c3f0b2fdbffbb3f7ba02f7e25cf3fa495b3e759d34a6264599543b3",
+     "tokenScope": "repository:homebrew/core/libxcb:pull"
+    },
+    "arm64_sonoma": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxcb/blobs/sha256:103f2b2f44b6dfd22bc936c9eb7f325b598374c549a9f56465b8cce80a2ea829",
+     "sha256": "103f2b2f44b6dfd22bc936c9eb7f325b598374c549a9f56465b8cce80a2ea829",
+     "tokenScope": "repository:homebrew/core/libxcb:pull"
+    }
+   },
+   "sizeBytes": 992999
+  },
+  {
+   "id": "libxdmcp",
+   "kind": "dep",
+   "version": "1.1.5",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxdmcp/blobs/sha256:fb949aa790c6d35e695e74ad7672ddc857538ab6256f83e3a327c78b7ca82027",
+     "sha256": "fb949aa790c6d35e695e74ad7672ddc857538ab6256f83e3a327c78b7ca82027",
+     "tokenScope": "repository:homebrew/core/libxdmcp:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxdmcp/blobs/sha256:34ca0da1c319eeea93ce31badfb5c29c8876cea644754279e93f6cf032ab5cb1",
+     "sha256": "34ca0da1c319eeea93ce31badfb5c29c8876cea644754279e93f6cf032ab5cb1",
+     "tokenScope": "repository:homebrew/core/libxdmcp:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxdmcp/blobs/sha256:b09a915dae5b45371a86f20a4ccce13c16c7a8eadc843b665e91bc5b2d2143ce",
+     "sha256": "b09a915dae5b45371a86f20a4ccce13c16c7a8eadc843b665e91bc5b2d2143ce",
+     "tokenScope": "repository:homebrew/core/libxdmcp:pull"
+    },
+    "arm64_sonoma": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxdmcp/blobs/sha256:789326aa88d1b6dbe5dd565e9e70e5031bf63fac39d22cd30d11c1dfc49ffbfb",
+     "sha256": "789326aa88d1b6dbe5dd565e9e70e5031bf63fac39d22cd30d11c1dfc49ffbfb",
+     "tokenScope": "repository:homebrew/core/libxdmcp:pull"
+    }
+   },
+   "sizeBytes": 36942
+  },
+  {
+   "id": "libxpm",
+   "kind": "dep",
+   "version": "3.5.20",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxpm/blobs/sha256:bd2bede2f5d67c7738b16674aee2adda460281e5cd06d4d6ce3208cd3e56c862",
+     "sha256": "bd2bede2f5d67c7738b16674aee2adda460281e5cd06d4d6ce3208cd3e56c862",
+     "tokenScope": "repository:homebrew/core/libxpm:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxpm/blobs/sha256:5c18c69c73b995e1f64533b6967132c366478e4655517f5a2008a3e9ebb0fe2b",
+     "sha256": "5c18c69c73b995e1f64533b6967132c366478e4655517f5a2008a3e9ebb0fe2b",
+     "tokenScope": "repository:homebrew/core/libxpm:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/libxpm/blobs/sha256:dbd4617a2e688e7ad53b4adc4ad7937180c3cb997a2aa67e15b03043e39af515",
+     "sha256": "dbd4617a2e688e7ad53b4adc4ad7937180c3cb997a2aa67e15b03043e39af515",
+     "tokenScope": "repository:homebrew/core/libxpm:pull"
+    }
+   },
+   "sizeBytes": 112110
+  },
+  {
    "id": "libzip",
    "kind": "dep",
    "version": "1.12.1",
@@ -882,7 +1091,38 @@
      "tokenScope": "repository:homebrew/core/mariadb/11.4:pull"
     }
    },
+   "deps": [
+    "lz4",
+    "lzo",
+    "openssl@4",
+    "pcre2",
+    "xz",
+    "zstd"
+   ],
    "sizeBytes": 60836551
+  },
+  {
+   "id": "net-snmp",
+   "kind": "dep",
+   "version": "5.9.5.2",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/net-snmp/blobs/sha256:032c17b11585c711bd7a76174e77e5ab795792ae67be3f493d0e4ed4b8c7a774",
+     "sha256": "032c17b11585c711bd7a76174e77e5ab795792ae67be3f493d0e4ed4b8c7a774",
+     "tokenScope": "repository:homebrew/core/net-snmp:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/net-snmp/blobs/sha256:1121533b1d075028eeb7e0734b51493c690d58e460f6ae09a58e19d192459af0",
+     "sha256": "1121533b1d075028eeb7e0734b51493c690d58e460f6ae09a58e19d192459af0",
+     "tokenScope": "repository:homebrew/core/net-snmp:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/net-snmp/blobs/sha256:a26da42979d7ed30a33cca21c09b1b0482a273f496796b65a60b029cd923ff5b",
+     "sha256": "a26da42979d7ed30a33cca21c09b1b0482a273f496796b65a60b029cd923ff5b",
+     "tokenScope": "repository:homebrew/core/net-snmp:pull"
+    }
+   },
+   "sizeBytes": 3894786
   },
   {
    "id": "nginx",
@@ -905,6 +1145,10 @@
      "tokenScope": "repository:homebrew/core/nginx:pull"
     }
    },
+   "deps": [
+    "openssl@4",
+    "pcre2"
+   ],
    "sizeBytes": 1607876
   },
   {
@@ -982,6 +1226,34 @@
    "sizeBytes": 11514053
   },
   {
+   "id": "pcre",
+   "kind": "dep",
+   "version": "8.45",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/pcre/blobs/sha256:f90890232816daf79ef9efbf1ea32b9dc28970d6e078ecac538ab047592b3b9b",
+     "sha256": "f90890232816daf79ef9efbf1ea32b9dc28970d6e078ecac538ab047592b3b9b",
+     "tokenScope": "repository:homebrew/core/pcre:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/pcre/blobs/sha256:08de2eeaca9c98e70091c9b220f8f570b073f8db982d2451dfd35b1415aab6e6",
+     "sha256": "08de2eeaca9c98e70091c9b220f8f570b073f8db982d2451dfd35b1415aab6e6",
+     "tokenScope": "repository:homebrew/core/pcre:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/pcre/blobs/sha256:f04ffe5280aa77d2994ebd5ae2d9290d0b7d0471b70df18baa95ba01ae60d593",
+     "sha256": "f04ffe5280aa77d2994ebd5ae2d9290d0b7d0471b70df18baa95ba01ae60d593",
+     "tokenScope": "repository:homebrew/core/pcre:pull"
+    },
+    "arm64_sonoma": {
+     "url": "https://ghcr.io/v2/homebrew/core/pcre/blobs/sha256:80fff1bcdecb1a440b001d9d880cd8aa477285af66273752464bc9f2d13b468f",
+     "sha256": "80fff1bcdecb1a440b001d9d880cd8aa477285af66273752464bc9f2d13b468f",
+     "tokenScope": "repository:homebrew/core/pcre:pull"
+    }
+   },
+   "sizeBytes": 1467146
+  },
+  {
    "id": "pcre2",
    "kind": "dep",
    "version": "10.49",
@@ -1005,6 +1277,648 @@
    "sizeBytes": 2465105
   },
   {
+   "id": "php",
+   "kind": "php",
+   "version": "8.6.0",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/php/blobs/sha256:83ec7268d2de214a557e76cfb505f30284af750b163c112060bee990117ff5d6",
+     "sha256": "83ec7268d2de214a557e76cfb505f30284af750b163c112060bee990117ff5d6",
+     "tokenScope": "repository:homebrew/core/php:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/php/blobs/sha256:8849e95ed67e53a2f7b5c78635aee5efb1a55da18479745673bc94cfcd5730d9",
+     "sha256": "8849e95ed67e53a2f7b5c78635aee5efb1a55da18479745673bc94cfcd5730d9",
+     "tokenScope": "repository:homebrew/core/php:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/php/blobs/sha256:5f3146f2c36f3eb806c9f7f1340a3b9be6709db5cf6359633fb1d5476345d9ce",
+     "sha256": "5f3146f2c36f3eb806c9f7f1340a3b9be6709db5cf6359633fb1d5476345d9ce",
+     "tokenScope": "repository:homebrew/core/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "argon2",
+    "brotli",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libsodium",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libzip",
+    "lz4",
+    "net-snmp",
+    "oniguruma",
+    "openldap",
+    "openssl@4",
+    "pcre2",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xz",
+    "zstd"
+   ],
+   "sizeBytes": 30590388
+  },
+  {
+   "id": "php@5.6",
+   "kind": "php",
+   "version": "5.6.40",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/shivammathur/php/php/5.6/blobs/sha256:8f210aa52bf7640d6e8079dccbea0824d493ac95a311713e1017bdcd17bbaf39",
+     "sha256": "8f210aa52bf7640d6e8079dccbea0824d493ac95a311713e1017bdcd17bbaf39",
+     "tokenScope": "repository:shivammathur/php/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "aspell",
+    "brotli",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libx11",
+    "libxau",
+    "libxcb",
+    "libxdmcp",
+    "libxpm",
+    "libzip",
+    "lz4",
+    "openldap",
+    "openssl@4",
+    "pcre",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xorgproto",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
+   "sizeBytes": 17456753
+  },
+  {
+   "id": "php@7.0",
+   "kind": "php",
+   "version": "7.0.33",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/shivammathur/php/php/7.0/blobs/sha256:0915af09711019811d354d8b8c626303ce4e0826754331c5cb1622d37d654a93",
+     "sha256": "0915af09711019811d354d8b8c626303ce4e0826754331c5cb1622d37d654a93",
+     "tokenScope": "repository:shivammathur/php/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "aspell",
+    "brotli",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libx11",
+    "libxau",
+    "libxcb",
+    "libxdmcp",
+    "libxpm",
+    "libzip",
+    "lz4",
+    "openldap",
+    "openssl@4",
+    "pcre",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xorgproto",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
+   "sizeBytes": 17998109
+  },
+  {
+   "id": "php@7.1",
+   "kind": "php",
+   "version": "7.1.33",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/shivammathur/php/php/7.1/blobs/sha256:06dcfec35535868400b706940d0a48ba07b4b1e7f7f92968d2a0112efbd95c97",
+     "sha256": "06dcfec35535868400b706940d0a48ba07b4b1e7f7f92968d2a0112efbd95c97",
+     "tokenScope": "repository:shivammathur/php/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "aspell",
+    "brotli",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libx11",
+    "libxau",
+    "libxcb",
+    "libxdmcp",
+    "libxpm",
+    "libzip",
+    "lz4",
+    "openldap",
+    "openssl@4",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xorgproto",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
+   "sizeBytes": 18482121
+  },
+  {
+   "id": "php@7.2",
+   "kind": "php",
+   "version": "7.2.34",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/shivammathur/php/php/7.2/blobs/sha256:1f787898ea701307dbe7e3a39b8a033e21c8a07698ec2e74552ebdc32901b44f",
+     "sha256": "1f787898ea701307dbe7e3a39b8a033e21c8a07698ec2e74552ebdc32901b44f",
+     "tokenScope": "repository:shivammathur/php/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "argon2",
+    "aspell",
+    "brotli",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libsodium",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libx11",
+    "libxau",
+    "libxcb",
+    "libxdmcp",
+    "libxpm",
+    "libzip",
+    "lz4",
+    "openldap",
+    "openssl@4",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xorgproto",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
+   "sizeBytes": 19648945
+  },
+  {
+   "id": "php@7.3",
+   "kind": "php",
+   "version": "7.3.33",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/shivammathur/php/php/7.3/blobs/sha256:3c0acbc643b3f3e00702fca920a90cbf3dafaf00244e7190b419df964cfa47fa",
+     "sha256": "3c0acbc643b3f3e00702fca920a90cbf3dafaf00244e7190b419df964cfa47fa",
+     "tokenScope": "repository:shivammathur/php/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "argon2",
+    "aspell",
+    "brotli",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libsodium",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libx11",
+    "libxau",
+    "libxcb",
+    "libxdmcp",
+    "libxpm",
+    "libzip",
+    "lz4",
+    "openldap",
+    "openssl@4",
+    "pcre2",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xorgproto",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
+   "sizeBytes": 19366564
+  },
+  {
+   "id": "php@7.4",
+   "kind": "php",
+   "version": "7.4.33",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/shivammathur/php/php/7.4/blobs/sha256:540083a4eda39abd2596bf89a7f22e21e30c7f08cefe575677d56cb3e760f5f2",
+     "sha256": "540083a4eda39abd2596bf89a7f22e21e30c7f08cefe575677d56cb3e760f5f2",
+     "tokenScope": "repository:shivammathur/php/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "argon2",
+    "aspell",
+    "brotli",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libffi",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libsodium",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libzip",
+    "lz4",
+    "oniguruma",
+    "openldap",
+    "openssl@4",
+    "pcre2",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
+   "sizeBytes": 21330888
+  },
+  {
+   "id": "php@8.0",
+   "kind": "php",
+   "version": "8.0.30",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/shivammathur/php/php/8.0/blobs/sha256:34c0c4c7b659142711336ae91ba87dbee59efc66dc02383d318c68b90a768196",
+     "sha256": "34c0c4c7b659142711336ae91ba87dbee59efc66dc02383d318c68b90a768196",
+     "tokenScope": "repository:shivammathur/php/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "argon2",
+    "aspell",
+    "brotli",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libsodium",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libzip",
+    "lz4",
+    "oniguruma",
+    "openldap",
+    "openssl@4",
+    "pcre2",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
+   "sizeBytes": 21455819
+  },
+  {
+   "id": "php@8.1",
+   "kind": "php",
+   "version": "8.1.34",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/shivammathur/php/php/8.1/blobs/sha256:fc6025e3f21860d0ad0132245cd1c53e3488741129e135e1e8d278c200db8083",
+     "sha256": "fc6025e3f21860d0ad0132245cd1c53e3488741129e135e1e8d278c200db8083",
+     "tokenScope": "repository:shivammathur/php/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "argon2",
+    "aspell",
+    "brotli",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libsodium",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libzip",
+    "lz4",
+    "oniguruma",
+    "openldap",
+    "openssl@4",
+    "pcre2",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
+   "sizeBytes": 23135114
+  },
+  {
+   "id": "php@8.2",
+   "kind": "php",
+   "version": "8.2.36",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/shivammathur/php/php/8.2/blobs/sha256:f8df707d27e170176bec3757117e4fcd70b7fda063bc3201e1ac9dfba172d413",
+     "sha256": "f8df707d27e170176bec3757117e4fcd70b7fda063bc3201e1ac9dfba172d413",
+     "tokenScope": "repository:shivammathur/php/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "argon2",
+    "aspell",
+    "brotli",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libsodium",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libzip",
+    "lz4",
+    "oniguruma",
+    "openldap",
+    "openssl@4",
+    "pcre2",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
+   "sizeBytes": 24070838
+  },
+  {
    "id": "php@8.3",
    "kind": "php",
    "version": "8.3.37",
@@ -1015,7 +1929,179 @@
      "tokenScope": "repository:shivammathur/php/php:pull"
     }
    },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "argon2",
+    "aspell",
+    "brotli",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libsodium",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libzip",
+    "lz4",
+    "oniguruma",
+    "openldap",
+    "openssl@4",
+    "pcre2",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
    "sizeBytes": 24697330
+  },
+  {
+   "id": "php@8.4",
+   "kind": "php",
+   "version": "8.4.28",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/shivammathur/php/php/8.4/blobs/sha256:690c866d228f3bd27472ce0cc5795ad27d9c1322472bbd9312331ac3fa813953",
+     "sha256": "690c866d228f3bd27472ce0cc5795ad27d9c1322472bbd9312331ac3fa813953",
+     "tokenScope": "repository:shivammathur/php/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "argon2",
+    "brotli",
+    "capstone",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libsodium",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libzip",
+    "lz4",
+    "net-snmp",
+    "oniguruma",
+    "openldap",
+    "openssl@4",
+    "pcre2",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
+   "sizeBytes": 28878377
+  },
+  {
+   "id": "php@8.5",
+   "kind": "php",
+   "version": "8.5.13",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/shivammathur/php/php/8.5/blobs/sha256:b9761203d15e870d04b6bce9e0b26b78dc668ece9383c303e844f1a69bcf5eba",
+     "sha256": "b9761203d15e870d04b6bce9e0b26b78dc668ece9383c303e844f1a69bcf5eba",
+     "tokenScope": "repository:shivammathur/php/php:pull"
+    }
+   },
+   "deps": [
+    "aom",
+    "apr",
+    "apr-util",
+    "argon2",
+    "brotli",
+    "capstone",
+    "curl",
+    "dav1d",
+    "fontconfig",
+    "freetds",
+    "freetype",
+    "gd",
+    "gettext",
+    "giflib",
+    "gmp",
+    "icu4c@79",
+    "jpeg-turbo",
+    "json-c",
+    "krb5",
+    "libavif",
+    "libnghttp2",
+    "libnghttp3",
+    "libngtcp2",
+    "libpng",
+    "libpq",
+    "libpsl",
+    "libsodium",
+    "libssh2",
+    "libtiff",
+    "libtool",
+    "libunistring",
+    "libvmaf",
+    "libzip",
+    "lz4",
+    "net-snmp",
+    "oniguruma",
+    "openldap",
+    "openssl@4",
+    "pcre2",
+    "readline",
+    "sqlite",
+    "tidy-html5",
+    "unixodbc",
+    "webp",
+    "xz",
+    "zlib-ng-compat",
+    "zstd"
+   ],
+   "sizeBytes": 30609372
   },
   {
    "id": "readline",
@@ -1143,6 +2229,29 @@
    "sizeBytes": 893595
   },
   {
+   "id": "xorgproto",
+   "kind": "dep",
+   "version": "2026.1",
+   "bottles": {
+    "arm64_golden_gate": {
+     "url": "https://ghcr.io/v2/homebrew/core/xorgproto/blobs/sha256:8327b24ee8a0d4b3cd9dfb6d49eb20a80484c0f25535be6e726d1b908f444514",
+     "sha256": "8327b24ee8a0d4b3cd9dfb6d49eb20a80484c0f25535be6e726d1b908f444514",
+     "tokenScope": "repository:homebrew/core/xorgproto:pull"
+    },
+    "arm64_tahoe": {
+     "url": "https://ghcr.io/v2/homebrew/core/xorgproto/blobs/sha256:8327b24ee8a0d4b3cd9dfb6d49eb20a80484c0f25535be6e726d1b908f444514",
+     "sha256": "8327b24ee8a0d4b3cd9dfb6d49eb20a80484c0f25535be6e726d1b908f444514",
+     "tokenScope": "repository:homebrew/core/xorgproto:pull"
+    },
+    "arm64_sequoia": {
+     "url": "https://ghcr.io/v2/homebrew/core/xorgproto/blobs/sha256:8327b24ee8a0d4b3cd9dfb6d49eb20a80484c0f25535be6e726d1b908f444514",
+     "sha256": "8327b24ee8a0d4b3cd9dfb6d49eb20a80484c0f25535be6e726d1b908f444514",
+     "tokenScope": "repository:homebrew/core/xorgproto:pull"
+    }
+   },
+   "sizeBytes": 720426
+  },
+  {
    "id": "xz",
    "kind": "dep",
    "version": "5.8.5",
@@ -1215,6 +2324,14 @@
     }
    },
    "sizeBytes": 964118
+  }
+ ],
+ "tools": [
+  {
+   "id": "composer",
+   "version": "2.2.25",
+   "url": "https://getcomposer.org/download/2.2.25/composer.phar",
+   "sha256": "8b3f41253363f0645402d1951d6e7f02adedeef29c16de6074763e463e25c23f"
   }
  ]
 }

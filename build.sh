@@ -20,6 +20,7 @@ swiftc -swift-version 5 -parse-as-library \
 
 cp Resources/Info.plist "$APP_BUNDLE/Contents/Info.plist"
 cp Scripts/manifest.json "$APP_BUNDLE/Contents/Resources/manifest.json"
+cp Scripts/build-php56-mcrypt.sh "$APP_BUNDLE/Contents/Resources/build-php56-mcrypt.sh"
 xattr -cr "$APP_BUNDLE" 2>/dev/null || true
 codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
 
@@ -31,6 +32,7 @@ swiftc -swift-version 5 \
   -o "$OUT_DIR/localdev" \
   Sources/LocalDevCore/*.swift Sources/LocalDevCLI/main.swift
 cp Scripts/manifest.json "$OUT_DIR/manifest.json"
+cp Scripts/build-php56-mcrypt.sh "$OUT_DIR/build-php56-mcrypt.sh"
 
 echo "Hotovo: $APP_BUNDLE a $OUT_DIR/localdev"
 echo "Spustit: open $APP_BUNDLE"

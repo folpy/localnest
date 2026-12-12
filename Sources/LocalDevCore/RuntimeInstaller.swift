@@ -18,7 +18,7 @@ public final class RuntimeInstaller {
 
     /// Nainstaluje hlavní stromy (nginx, mariadb, PHP verze) včetně závislostí.
     /// Idempotentní: existující a funkční strom přeskočí.
-    public func ensureInstalled(phpVersions: [PhpVersion], progress: Progress) throws {
+    public func ensureInstalled(phpVersions: [PhpVersion], progress: @escaping Progress) throws {
         try paths.ensureDirectories()
         let osMajor = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
 
@@ -36,13 +36,22 @@ public final class RuntimeInstaller {
             return
         }
 
-        // 1) stáhnout všechny lahve závislostí a rozbalit jejich knihovny do poolu
-        let depLibs = try downloadDependencyLibraries(osMajor: osMajor, progress: progress)
-
-        // 2) jen chybějící hlavní stromy
+        // 1) stáhnout jen závislosti chybějících stromů (uzavření z manifestu)
+        var depIds = Set<String>()
         for item in missing {
-            try ensureMainTree(kind: item.kind, phpVersion: item.version,
-                               osMajor: osMajor, depLibs: depLibs, progress: progress)
+            let entry = try manifest.bottle(kind: item.kind, phpVersion: item.version)
+            depIds.formUnion(entry.deps ?? [])
+        }
+        let depLibs = try downloadDependencyLibraries(osMajor: osMajor, onlyIds: depIds, progress: progress)
+
+        // 2) jen chybějící hlavní stromy (PHP 5.6 jde přes vlastní build s mcrypt)
+        for item in missing {
+            if item.kind == "php", item.version == .v56 {
+                try ensureCustomPhp56(depLibs: depLibs, progress: progress)
+            } else {
+                try ensureMainTree(kind: item.kind, phpVersion: item.version,
+                                   osMajor: osMajor, depLibs: depLibs, progress: progress)
+            }
         }
 
         // pool knihoven po úspěšné instalaci uklidit — stromy mají vlastní kopie
@@ -52,6 +61,34 @@ public final class RuntimeInstaller {
                 try? FileManager.default.removeItem(atPath: (paths.depsLib as NSString).appendingPathComponent(name))
             }
         }
+    }
+
+    public static func sha256Hex(file: String) throws -> String {
+        let data = try Data(contentsOf: URL(fileURLWithPath: file))
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Stáhne pomocné nástroje z manifestu (Composer phar) do runtimes/tools/.
+    public func ensureTools(progress: @escaping Progress) throws {
+        guard let tool = manifest.tools?.first(where: { $0.id == "composer" }) else { return }
+        let fm = FileManager.default
+        if fm.fileExists(atPath: paths.composerPhar) {
+            if (try? Self.sha256Hex(file: paths.composerPhar)) == tool.sha256 { return }
+            try? fm.removeItem(atPath: paths.composerPhar)
+        }
+        try fm.createDirectory(atPath: paths.toolsDir, withIntermediateDirectories: true)
+        progress("Stahuji Composer \(tool.version)…")
+        let tmp = paths.composerPhar + ".tmp"
+        let r = Shell.run("/usr/bin/curl", ["-fsSL", "--http1.1", "--retry", "3", "--max-time", "300",
+                                            "-o", tmp, tool.url])
+        guard r.ok else {
+            throw LocalDevError.commandFailed("Stažení Composeru selhalo: \(r.stderr)")
+        }
+        guard (try? Self.sha256Hex(file: tmp)) == tool.sha256 else {
+            try? fm.removeItem(atPath: tmp)
+            throw LocalDevError.checksumMismatch("composer.phar: SHA256 nesouhlasí s manifestem")
+        }
+        try fm.moveItem(atPath: tmp, toPath: paths.composerPhar)
     }
 
     private func mainTreeOK(kind: String, phpVersion: PhpVersion?) -> Bool {
@@ -68,18 +105,24 @@ public final class RuntimeInstaller {
         if let cached = tokenCache[scope] { return cached }
         let url = "https://ghcr.io/token?service=ghcr.io&scope=" +
             scope.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)!
-        let result = Shell.run("/usr/bin/curl", ["-fsSL", "--max-time", "30", url])
-        guard result.ok,
-              let data = result.stdout.data(using: .utf8),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let token = json["token"] as? String else {
-            throw LocalDevError.commandFailed("Nepodařilo se získat token pro stažení z GHCR")
+        // GHCR token endpoint při častém volání občas odmítne (DENIED) — opakujeme s pauzou
+        for attempt in 1...4 {
+            let result = Shell.run("/usr/bin/curl", [
+                "-fsSL", "--max-time", "30", "--retry", "3", "--retry-all-errors", "--retry-delay", "2", url,
+            ])
+            if result.ok,
+               let data = result.stdout.data(using: .utf8),
+               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let token = json["token"] as? String {
+                tokenCache[scope] = token
+                return token
+            }
+            if attempt < 4 { Thread.sleep(forTimeInterval: 3) }
         }
-        tokenCache[scope] = token
-        return token
+        throw LocalDevError.commandFailed("Nepodařilo se získat token pro stažení z GHCR (zkuste to prosím znovu za chvíli)")
     }
 
-    private func downloadBottle(_ entry: ManifestFile.BottleEntry, tag: String, progress: Progress) throws -> String {
+    private func downloadBottle(_ entry: ManifestFile.BottleEntry, tag: String, progress: @escaping Progress) throws -> String {
         guard let bottleTag = entry.bottles[tag] else {
             throw LocalDevError.commandFailed("\(entry.id): pro toto macOS není lahev (tag \(tag))")
         }
@@ -96,8 +139,7 @@ public final class RuntimeInstaller {
             throw LocalDevError.commandFailed("Stažení \(entry.id) selhalo: \(result.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
         }
         // kontrola SHA256 proti manifestu (před jakýmkoli rozbalením)
-        let data = try Data(contentsOf: URL(fileURLWithPath: dest))
-        let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        let digest = try Self.sha256Hex(file: dest)
         guard digest == bottleTag.sha256 else {
             try? FileManager.default.removeItem(atPath: dest)
             throw LocalDevError.checksumMismatch("\(entry.id): SHA256 nesouhlasí s manifestem")
@@ -131,11 +173,11 @@ public final class RuntimeInstaller {
 
     /// Stáhne lahve závislostí, zkopíruje jejich `lib/*.dylib` (skutečné soubory)
     /// do poolu `runtimes/.deps-lib` a vrátí seznam názvů knihoven.
-    private func downloadDependencyLibraries(osMajor: Int, progress: Progress) throws -> Set<String> {
+    private func downloadDependencyLibraries(osMajor: Int, onlyIds: Set<String>, progress: @escaping Progress) throws -> Set<String> {
         let tag = ManifestFile.bottleTag(forOSMajor: osMajor)
         let fm = FileManager.default
         var libs: Set<String> = []
-        for entry in manifest.dependencies {
+        for entry in manifest.dependencies where onlyIds.isEmpty || onlyIds.contains(entry.id) {
             guard entry.bottles[tag] != nil else { continue }
             progress("Závislost \(entry.id) \(entry.version)…")
             let tarPath = try downloadBottle(entry, tag: tag, progress: progress)
@@ -179,7 +221,7 @@ public final class RuntimeInstaller {
     // MARK: - hlavní stromy
 
     private func ensureMainTree(kind: String, phpVersion: PhpVersion?, osMajor: Int,
-                                depLibs: Set<String>, progress: Progress) throws {
+                                depLibs: Set<String>, progress: @escaping Progress) throws {
         let tag = ManifestFile.bottleTag(forOSMajor: osMajor)
         let entry = try manifest.bottle(kind: kind, phpVersion: phpVersion)
         let targetRoot = (paths.runtimes as NSString)
@@ -198,12 +240,25 @@ public final class RuntimeInstaller {
         let stagingRoot = (paths.downloadTmp as NSString).appendingPathComponent("main-\(entry.id)")
         let extracted = try extractBottle(tarPath: tarPath, into: stagingRoot)
         try? FileManager.default.removeItem(atPath: tarPath)
+        try installTree(kind: kind, phpVersion: phpVersion, sourceRoot: extracted,
+                        depLibs: depLibs, progress: progress)
+        try? FileManager.default.removeItem(atPath: stagingRoot)
+    }
 
-        // strom přesunout atomicky na místo (staging -> runtime), pak přebalení na místě
+    /// Nainstaluje strom ze zdrojového adresáře (lahev po rozbalení, nebo výstup
+    /// vlastního buildu PHP 5.6): zkopíruje do runtime, přebalí závislosti na @rpath,
+    /// prořeže nepoužité knihovny a ověří smoke testem.
+    func installTree(kind: String, phpVersion: PhpVersion?, sourceRoot: String,
+                     depLibs: Set<String>, progress: @escaping Progress) throws {
+        let entry = try manifest.bottle(kind: kind, phpVersion: phpVersion)
+        let targetRoot = (paths.runtimes as NSString)
+            .appendingPathComponent("\(kind)/\(entry.versionKey)")
         try FileManager.default.createDirectory(atPath: targetRoot, withIntermediateDirectories: true)
         let stagedVersionDir = (targetRoot as NSString).appendingPathComponent(entry.version)
-        try FileManager.default.copyItem(atPath: extracted, toPath: stagedVersionDir)
-        try? FileManager.default.removeItem(atPath: stagingRoot)
+        if FileManager.default.fileExists(atPath: stagedVersionDir) {
+            try FileManager.default.removeItem(atPath: stagedVersionDir)
+        }
+        try FileManager.default.copyItem(atPath: sourceRoot, toPath: stagedVersionDir)
         makeWritable(stagedVersionDir)
 
         // nakopírovat knihovny závislostí hned vedle binárek stromu
@@ -228,6 +283,119 @@ public final class RuntimeInstaller {
                 "\(entry.id) \(entry.version) po instalaci neprošel smoke testem (binárka nejde spustit)")
         }
         progress("Hotovo: \(entry.id) \(entry.version)")
+    }
+
+    // MARK: - vlastní build PHP 5.6 s mcrypt
+
+    /// Najde build skript pro PHP 5.6 s mcrypt (repo Scripts/, bundle Resources, vedle binárky).
+    public func findBuildScript() -> String? {
+        var candidates: [String] = []
+        if let env = ProcessInfo.processInfo.environment["LOCALDEV_PHP56_SCRIPT"], !env.isEmpty {
+            candidates.append(env)
+        }
+        let rawExeDir = (ProcessInfo.processInfo.arguments.first.map {
+            ($0 as NSString).deletingLastPathComponent
+        }) ?? "."
+        let exeDir = rawExeDir.hasPrefix("/") ? rawExeDir :
+            ((FileManager.default.currentDirectoryPath as NSString).appendingPathComponent(rawExeDir) as NSString).standardizingPath
+        candidates.append((exeDir as NSString).appendingPathComponent("build-php56-mcrypt.sh"))
+        candidates.append((exeDir as NSString).appendingPathComponent("../Resources/build-php56-mcrypt.sh"))
+        candidates.append((exeDir as NSString).appendingPathComponent("../MacOS/../Resources/build-php56-mcrypt.sh"))
+        if let bundlePath = Bundle.main.path(forResource: "build-php56-mcrypt", ofType: "sh") {
+            candidates.append(bundlePath)
+        }
+        var dir = exeDir
+        for _ in 0..<5 {
+            candidates.append((dir as NSString).appendingPathComponent("Scripts/build-php56-mcrypt.sh"))
+            dir = (dir as NSString).deletingLastPathComponent
+            if dir.isEmpty || dir == "/" { break }
+        }
+        return candidates.map { ($0 as NSString).standardizingPath }
+            .first { FileManager.default.fileExists(atPath: $0) }
+    }
+
+    /// Běh s výstupem do dočasného log souboru (žádné pipe — ty s dlouhým buildem
+    /// a jeho vnoučaty spolehlivě nedetekují konec). Po dokončení předá log po řádcích.
+    private func runStreaming(executable: String, args: [String],
+                              environment: [String: String], onLine: @escaping (String) -> Void) throws {
+        let logPath = (NSTemporaryDirectory() as NSString)
+            .appendingPathComponent("LocalDevPhp56Build-\(UUID().uuidString).log")
+        FileManager.default.createFile(atPath: logPath, contents: nil)
+        defer { try? FileManager.default.removeItem(atPath: logPath) }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = args
+        process.environment = environment
+        if let handle = FileHandle(forWritingAtPath: logPath) {
+            process.standardOutput = handle
+            process.standardError = handle
+        }
+        try process.run()
+        process.waitUntilExit()
+        try? FileHandle(forReadingAtPath: logPath)?.close()
+        let logText = (try? String(contentsOfFile: logPath, encoding: .utf8)) ?? ""
+        for line in logText.split(separator: "\n", omittingEmptySubsequences: false) {
+            onLine(String(line))
+        }
+        guard process.terminationStatus == 0 else {
+            let tail = logText.components(separatedBy: "\n").suffix(5).joined(separator: "\n")
+            throw LocalDevError.commandFailed(
+                "Build PHP 5.6 selhal (exit \(process.terminationStatus)). Poslední řádky logu:\n\(tail)")
+        }
+    }
+
+    /// PHP 5.6 z vlastního buildu s mcrypt (Scripts/build-php56-mcrypt.sh).
+    /// Když skript není dostupný, spadne na standardní lahev (bez mcrypt).
+    public func ensureCustomPhp56(depLibs: Set<String>? = nil, progress: @escaping Progress) throws {
+        if let dir = try? paths.runtimeDir(kind: "php", phpVersion: .v56, manifest: manifest),
+           smokeTest(kind: "php", phpVersion: .v56, versionDir: dir) {
+            progress("PHP 5.6 (vlastní build s mcrypt) už je nainstalované")
+            return
+        }
+        guard let script = findBuildScript() else {
+            progress("Build skript pro PHP 5.6 s mcrypt nenalezen — instaluji standardní lahev")
+            let osMajor = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+            let libs: Set<String>
+            if let depLibs {
+                libs = depLibs
+            } else {
+                libs = try downloadDependencyLibraries(
+                    osMajor: osMajor,
+                    onlyIds: Set((try manifest.bottle(kind: "php", phpVersion: .v56)).deps ?? []),
+                    progress: progress)
+            }
+            try ensureMainTree(kind: "php", phpVersion: .v56, osMajor: osMajor, depLibs: libs, progress: progress)
+            return
+        }
+        let libs: Set<String>
+        if let depLibs {
+            libs = depLibs
+        } else {
+            let osMajor = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+            libs = try downloadDependencyLibraries(
+                osMajor: osMajor,
+                onlyIds: Set((try manifest.bottle(kind: "php", phpVersion: .v56)).deps ?? []),
+                progress: progress)
+        }
+        // build musí mířit do cesty BEZ mezery (Application Support ji má) —
+        // PHP build systém s mezerami v prefixu padá; strom pak přesune installTree
+        let outDir = (NSTemporaryDirectory() as NSString)
+            .appendingPathComponent("LocalDevPhp56Out-\(UUID().uuidString)")
+        try? FileManager.default.removeItem(atPath: outDir)
+        try FileManager.default.createDirectory(atPath: outDir, withIntermediateDirectories: true)
+        progress("Kompiluji PHP 5.6 s mcrypt (build skript, může trvat několik minut)…")
+        var env = ProcessInfo.processInfo.environment
+        if let manifestPath = ManifestFile.locatePath() {
+            env["LOCALDEV_MANIFEST"] = manifestPath
+        }
+        try runStreaming(executable: "/bin/bash", args: [script, outDir], environment: env) { chunk in
+            for line in chunk.split(separator: "\n", omittingEmptySubsequences: false) {
+                progress(String(line))
+            }
+        }
+        progress("Instaluji zkompilované PHP 5.6…")
+        try installTree(kind: "php", phpVersion: .v56, sourceRoot: outDir, depLibs: libs, progress: progress)
+        try? FileManager.default.removeItem(atPath: outDir)
     }
 
     private func makeWritable(_ dir: String) {
@@ -257,6 +425,12 @@ public final class RuntimeInstaller {
                         if !r.ok || !r.stdout.contains("1") { return false }
                     }
                 }
+            }
+            // PHP 5.6 musí mít mcrypt (vlastní build) — lahev ho nemá a bezvatriko by padlo
+            if phpVersion == .v56 {
+                let modules = Shell.run(probe, ["-m"]).stdout
+                let names = modules.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+                if !names.contains("mcrypt") { return false }
             }
         }
         return true
@@ -288,14 +462,20 @@ public final class RuntimeInstaller {
                 // přepisujeme brew cesty i čisté @loader_path/<base> (např. vnitřní
                 // závislosti ICU knihoven), pokud knihovnu máme ve vlastním stromu
                 let loaderLocal = dep.hasPrefix("@loader_path/") || dep.hasPrefix("@executable_path/")
-                if (isBrewDependency(dep) || loaderLocal) && available.contains(base) {
+                // vlastní build zapisuje absolutní cesty do dočasného adresáře buildu —
+                // ty musí na @rpath taky (jinak dyld po smazání buildu knihovny nenajde)
+                let absoluteOutsideTree = dep.hasPrefix("/") && !dep.hasPrefix("/usr/") &&
+                    !dep.hasPrefix("/System/") && !dep.hasPrefix(versionDir)
+                if (isBrewDependency(dep) || loaderLocal || absoluteOutsideTree) && available.contains(base) {
                     Shell.run("/usr/bin/install_name_tool", ["-change", dep, "@rpath/" + base, file])
                     changed = true
                 }
             }
             if (file as NSString).pathExtension == "dylib" {
                 let id = dylibID(file)
-                if isBrewDependency(id) {
+                let idOutsideTree = id.hasPrefix("/") && !id.hasPrefix("/usr/") &&
+                    !id.hasPrefix("/System/") && !id.hasPrefix(versionDir)
+                if isBrewDependency(id) || idOutsideTree {
                     Shell.run("/usr/bin/install_name_tool",
                               ["-id", "@rpath/" + (file as NSString).lastPathComponent, file])
                     changed = true

@@ -13,6 +13,7 @@ import LocalDevCore
 final class MainViewModel {
     var services: [ServiceState] = []
     var projects: [Project] = []
+    var installedPhpVersions: [PhpVersion] = []
     var httpPort: Int?
     var mariadbPort: Int?
     var busy: Bool = false
@@ -39,6 +40,7 @@ final class MainViewModel {
         let projects = (try? engine.loadAll(extraRoots: fixtureRoots())) ?? []
         let status = engine.status(projects: projects)
         self.projects = projects
+        self.installedPhpVersions = engine.installedPhpVersions()
         self.services = status.services
         self.httpPort = status.httpPort
         self.mariadbPort = status.mariadbPort
@@ -55,6 +57,33 @@ final class MainViewModel {
             if dir.isEmpty || dir == "/" { break }
         }
         return []
+    }
+
+    /// Přiřazení PHP verze projektu výběrem z pickeru (§10.7). Chybějící verze
+    /// se nejdřív nainstaluje; přepnutí proběhne reloadem bez restartu stacku.
+    func setPhpVersion(projectId: String, version: PhpVersion) {
+        guard let engine else { return }
+        busy = true
+        errorText = nil
+        message = "Nastavuji PHP \(version.rawValue) pro \(projectId)…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                _ = try engine.setPhpVersion(projectId: projectId, version: version,
+                                             extraRoots: self.fixtureRoots(), progress: { _ in })
+                DispatchQueue.main.async {
+                    self.busy = false
+                    self.message = "Hotovo"
+                    self.refresh()
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.busy = false
+                    self.errorText = "\(error)"
+                    self.message = "Nastala chyba"
+                    self.refresh()
+                }
+            }
+        }
     }
 
     func start() { run(message: "Startuji…") { try $0.startAll(progress: { _ in }) } }
@@ -195,7 +224,18 @@ struct ContentView: View {
                     Text(project.id).frame(width: 180, alignment: .leading)
                     Text(project.host).foregroundStyle(.secondary)
                     Spacer()
-                    Text("PHP \(project.phpVersion.rawValue)")
+                    Picker("PHP verze", selection: Binding(
+                        get: { project.phpVersion },
+                        set: { model.setPhpVersion(projectId: project.id, version: $0) }
+                    )) {
+                        ForEach(PhpVersion.allCases, id: \.self) { version in
+                            Text(version.label + (model.installedPhpVersions.contains(version) ? "" : " (nenainstalováno)"))
+                                .tag(version)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 170)
+                    .disabled(model.busy)
                     Text(project.framework.label).foregroundStyle(.secondary)
                 }
             }

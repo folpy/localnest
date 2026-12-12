@@ -1,5 +1,6 @@
 build/
 spikes/work/
+Fixtures/*/.php-version
 .DS_Store
 *.pyc
 __pycache__/

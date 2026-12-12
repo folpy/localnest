@@ -152,6 +152,10 @@ public enum ConfigGenerator {
             "zend_extension = \"\(extensionDir)/opcache.so\"",
         ]
         if enableIntl { lines.append("extension = intl.so") }
+        // Vlastní build PHP 5.6: optimalizátor OPcache padá při zápisu do sdílené
+        // paměti (SIGBUS v zend_block_optimization, ověřeno crash reportem) —
+        // pro 5.6 se optimalizační průchody vypínají, cache zůstává zapnutá.
+        if version == .v56 { lines.append("opcache.optimization_level=0") }
         return lines.joined(separator: "\n") + "\n"
     }
 
