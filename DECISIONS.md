@@ -1,0 +1,286 @@
+# LocalDev — rozhodnutí a audit (Fáze 0)
+
+> Živý dokument podle §18 zadání. Zapisuje se sem každé zásadní rozhodnutí a jeho důvod.
+> Fáze 0 proběhla 12. 12. 2026. Nic nebylo nainstalováno „naostro“ (jen `brew fetch` lahví
+> do dočasné cache ve `spikes/work/`, která byla po spikech smazána), MAMP ani projekty
+> v `~/Sites/dev/` nebyly měněny ani zastavovány.
+
+---
+
+## 1. Audit stroje
+
+| Položka | Hodnota |
+|---|---|
+| macOS | 27.2.1 (build 26B131) |
+| Architektura | arm64, Apple M1 Pro, 10 jader, 16 GB RAM |
+| Disk | 460 GiB celkem, **volných jen 83 GiB** (82 % obsazeno) — pozor při migracích velkých DB |
+| Swift | 6.4.2, jen Command Line Tools (`/Library/Developer/CommandLineTools`), Xcode.app není — build přes `swiftc` jako Lumichat je jediná cesta |
+| Homebrew | 7.0.20 v `/opt/homebrew`; tapy: anomalyco, homebrew/services, oven-sh/bun, shopify, stripe-cli, symfony-cli |
+| Homebrew balíčky (php/mariadb/nginx) | **žádné nejsou nainstalované**; v Cellar jsou jen starší knihovny (openssl@3/@4, pcre2 starší, icu4c@77/@78) |
+| Porty v době auditu | 8888 (MAMP Apache), **8080 obsazen** běžící aplikací (`php artisan reverb:start --port=8080`, Laravel), 8443/80/443/13306/18080 volné |
+
+Důsledek starších knihoven v Homebrewu: aktuální lahve po prostém rozbalení na tomto stroji
+**neběží** (dyld: chybí symbol `_pcre2_code_free_8`, chybí ICU 79 symboly). Lahev se musí
+přepřepsat na soukromé závislosti (viz spike níže) — to je potvrzená součást instalátoru.
+
+## 2. Inventář MAMPu (jen čtení, nic se neměnilo)
+
+- **MAMP PRO 6.8.1** (MAMP 6.8), aktivní servery: Apache + MySQL. Konfigurace:
+  `/Library/Application Support/appsolute/MAMP PRO/conf/`, preference
+  `~/Library/Preferences/de.appsolute.mamppro.plist`.
+- **Apache 8888** (SSL 8890 v konfiguraci), **MySQL 5.7.39 port 8889**,
+  socket `/Applications/MAMP/tmp/mysql/mysql.sock`,
+  datadir `/Library/Application Support/appsolute/MAMP PRO/db/mysql57` — **52 GB, ~85 databází**.
+  Nginx je nakonfigurován (7888), ale neběží.
+- **DocumentRoot `/Users/michal/Sites/dev`** (109 složek) — jeden společný kořen pro vše.
+- **Per-projekt PHP verze v MAMPU neexistuje.** Je jen 6 globálních hostů podle verze
+  (v `httpd.conf` + spravovaný blok v `/etc/hosts`):
+  `localhost` → PHP 8.3.0, `php56.local` → 5.6.40, `php70.local` → 7.0.33,
+  `php72.local` → 7.2.34, `php73.local` → **7.4.33** (název neodpovídá!), `php82.local` → 8.2.0.
+  URL pak vypadá `php56.local:8888/<projekt>/`. LocalDev per-projekt přepínač je tedy nová
+  schopnost, ne kopie; migrace musí tyto hosty umět převést (viz §11 zadání).
+- Nainstalované PHP: 5.4.45, 5.6.40, 7.0.33, 7.1.20, 7.1.33, 7.2.34, 7.3.33, 7.4.33,
+  8.0.28, 8.1.13, 8.2.0, 8.3.0 (66–96 MB / verze). Všechny jsou **arm64 nativní** a běží
+  (`php -v` ověřeno) — používá se ale jen `php-cgi` přes FastCGI wrapper, **`php-fpm`
+  v MAMPU není**. OPcache: `zend_extension` je v ini zakomentovaný (u 7.4.33 aktivní).
+
+## 3. Projekty a navržení zástupci
+
+- 109 složek v `~/Sites/dev/`; s markerem webu (index.php / wp-config / artisan /
+  config/autoload.php / composer.json) je jich ~57, zbytek jsou zálohy, worktrees, archivy.
+- Generace ověřené jen čtením: `ps8` = PrestaShop 8.2.1, `kaufbauer-ps92` = PS 9.2.0,
+  `dpfpraha` = WordPress 5.5.15, Laravel projekty hlásí `composer.json: php ^8.3`.
+  U starého PS (`ps16`, `bezvatriko`) verze z `defines.inc.php` nejde — `_PS_VERSION_`
+  se bere z prostředí; detekce generace musí ve Fázi 2 použít jiné zdroje (komentáře
+  hlaviček, AppKernel, struktura `app/`).
+- **Navržení zástupci pro baseline a migraci (ke schválení uživatelem):**
+  `ps16` (starý PS / PHP 5.6), `kaufbauer-ps92` (moderní PS 9 / PHP 8.x),
+  `4fold` (WordPress). Plus `bezvatriko` jako povinný smoke (na výchozím PHP 8.3
+  vrací 500, jede až přes `php56.local` — typický důvod per-projekt verze).
+
+## 4. Baseline MAMPu (teplá, 12. 12. 2026, 5 běhů, medián TTFB)
+
+| Projekt (host) | HTTP kód | TTFB medián | Poznámka |
+|---|---|---|---|
+| ps16 (php56.local:8888) | 302 | 39 ms | přesměrování |
+| bezvatriko (php56.local:8888) | 301 | 51 ms | celá homepage po follow: 964 ms, 200 |
+| ps8 (localhost:8888) | 302 | 55 ms | přesměrování |
+| kaufbauer-ps92 (localhost) | 301 | 67 ms | přesměrování |
+| 4fold WP (localhost) | 200 | 1029 ms | první běh 1629 ms, pak ~950–1030 ms |
+
+**Studený start MAMPU nebyl měřen** — vyžadoval by zastavení služeb, což bylo v tomto
+úkolu výslovně zakázané. Doplní se v dohodnutém okně před Fází 5 (amortizovaný
+porovnávací bod). Čísla výše jsou „warm\" strop, vůči kterému se LocalDev nesmí propadnout.
+
+## 5. Výsledky spikeů (Fáze 0 / úkoly 3–7)
+
+Metoda: lahve stažené `brew fetch` do `spikes/work/brew-cache` (nikdy `brew install`),
+rozbalené mimo Cellar, závislosti přebalené přepisem `install_name_tool` na `@rpath`
++ ad-hoc podpis. Přepisovač zůstal jako `spikes/rewrite_bottle.py` (návrh pro `Scripts/`
+ve Fázi 1). Potvrzené problémy bez přepisu: lahve mají v cestách `@@HOMEBREW_PREFIX@@`,
+`@@HOMEBREW_CELLAR@@` nebo `@loader_path/.../opt/...` a na systémové starší knihovny
+nesahají správné symboly.
+
+### PHP — zdroj rozhodnut: lahve `shivammathur/php` (pro všechny verze)
+
+- Testováno během: **5.6.40_20, 7.4.33_18, 8.3.37** (arm64_golden_gate = macOS 27 zde).
+  Po přebalení běží `php -v` i `php-fpm -v`, velikost lahve 17,5 / 21,3 / 24,7 MB.
+- Moduly: celý povinný profil §10.5 přítomen (curl, gd, mbstring, mysqli, pdo_mysql,
+  zip, soap, xsl, bcmath, exif, pcntl, fileinfo). `intl` je u 7.4/8.3 sdílené `intl.so`
+  (zapnout v generované `php.ini` — ověřeno načtením), u 5.6 vestavěné. OPcache všude
+  jako `opcache.so` (u 5.6 se zapíná přes `zend_extension` — ověřeno).
+- **mcrypt: shivam 5.6 ho nemá** (MAMP 5.6 ano). Riziko pro nejstarší PS — ověřit na
+  fixture `ps16` ve Fázi 2; pokud by chyběl kriticky, bude potřeba výjimka (vlastní build).
+- End-to-end spike: přepřepsaný Nginx 1.31.11 + toto PHP 5.6 FPM na `127.0.0.1:18080`
+  obsloužily hello-projekt („PHP 5.6.40 intl=1 mysqli=1“), TTFB 0,9 ms; čisté ukončení
+  bez sirotků (nginx quit, FPM QUIT).
+- Zamítnuto jako hlavní zdroj: předkompilované „common“ buildy static-php-cli
+  (8.0.30–8.5.8, arm64, cli+fpm): běží, ale v konfiguraci **chybí intl, mysqli, xsl**
+  (a u 8.3 i OPcache) — pro PS/WP profil §10.5 nestačí.
+
+### Support matrix PHP (vše nativní arm64, Rosetta nikde není potřeba)
+
+| Verze | Zdroj lahve (arm64_golden_gate) | Stav ověření |
+|---|---|---|
+| 5.6.40 | shivammathur/php `php@5.6` | **běží vč. FPM + e2e s Nginxem** |
+| 7.0.33 / 7.1.33 / 7.2.34 / 7.3.33 | shivam `php@7.0`…`php@7.3` | lahev existuje (sha v manifestu), běh nezkoušen |
+| 7.4.33 | shivam `php@7.4` | **běží `-v`/`-m`/FPM** |
+| 8.0.30 / 8.1.34 / 8.2.x | shivam `php@8.0`…`php@8.2` | lahev existuje, běh nezkoušen |
+| 8.3.37 | shivam `php@8.3` | **běží `-v`/`-m`/FPM** |
+| 8.4 / 8.5 | shivam `php@8.4`, `php@8.5` | lahev existuje, běh nezkoušen |
+| 8.6.0 (aktuální stabilní core) | homebrew/core `php` | lahev stažena; potřeba stejný @rpath přebalovací postup (ověřit ve Fázi 1) |
+
+Klíčová změna proti předpokladu v §6/3 zadání: **Rosetta není potřeba nikde** —
+všechny verze mají arm64 lahev přímo pro toto macOS. Lahve jsou ale vázané na major
+verzi macOS (zde `arm64_golden_gate`), manifest proto musí mapovat verzi OS → bottle tag
+(další tag je `arm64_tahoe`).
+
+### MariaDB — zdroj: lahve homebrew/core (oficiální macOS tarball pro 11.4 neexistuje)
+
+- Ověřeno: `archive.mariadb.org` pro 11.4/MariaDB už macOS balíčky nenabízí (jen
+  Linux/Windows/source) → jiný zdroj než Homebrew lahev pro macOS arm64 není.
+- **11.4.14**: po přebalení inicializace prázdného datadiru, start na `127.0.0.1:13306`,
+  `CREATE DATABASE/USER`, připojení klientem i administrátorské shutdown OK.
+- **10.11.20**: stejný postup, `mariadbd --version` OK (init neopakován, stejný strom).
+- **PHP 5.6 i 8.3 se přes mysqli/TCP k MariaDB 11.4 připojí** (uživatel s
+  `mysql_native_password`) — obava z §10.6 se nepotvrdila pro tento způsob účtů.
+- Vědomé vynechání ve spikech: plugin `ha_mroonga` (závislost groonga) — pro PS/WP/
+  Laravel není potřeba; případné dovendorizování je samostatná malá položka Fáze 1.
+
+### Nginx — zdroj: lahev homebrew/core 1.31.11 (1,6 MB), po přebalení běží
+
+(MAMP nginx 1.19.2 je historický a nepoužitelný jako základ.) Výchozí prefixy lahve
+sice míří do `/opt/homebrew/...`, ale LocalDev vždy předává vlastní `-c/-p/-g`.
+
+### Velikosti po přebalení (ostříhané uzavření závislostí, odhad pro manifest)
+
+- PHP 5.6: 53 knihoven / 62 MB. PHP 7.4/8.3: ~25 MB bez `intl.so` uzavření (+ICU ~30 MB)
+  → reálně **50–90 MB na verzi**, sdílený pool závislostí mezi verzemi velikost drží dole.
+  Neostříhaný strom (všechny stažené deps) měl 284 MB — Fáze 1 musí počítat uzavření.
+- MariaDB: závislosti ~6 MB, vlastní (neostříhaný) strom ~230 MB; po odstranění
+  `include/` a testů výrazně méně (spike to neřešil).
+
+### Porty / DNS (spike úkol 6)
+
+- MVP směr potvrzen: HTTP na vysokém portu + `Host` hlavička + `server_name` per projekt
+  funguje bez rootu (ověřeno e2e spikeem). 80/443 jsou volné, ale vyžadují root.
+- **8080 je na tomto stroji momentálně obsazený** (Laravel Reverb, viz audit) → výchozí
+  port nesmí být natvrdo 8080. LocalDev při startu detekuje obsazení a nabídne volný
+  port ze seznamu předvoleb (GUI jen výběr, §10.7).
+- Privilegovaný helper pro 80/443 + `*.test`: odhad **střední složitost** (malý
+  LaunchDaemon/helper přes admin autorizaci + spravovaný blok v `/etc/hosts` se zálohou).
+  Rozhodnutí až Fáze 4; MVP to nepotřebuje.
+
+## 6. Rozhodnutí §6 — potvrzeno / změněno
+
+| # | Rozhodnutí | Stav po Fázi 0 |
+|---|---|---|
+| 1 Technologie | SwiftUI + `swiftc` bez Xcode, macOS 14+ | **potvrzeno** (na tomto stroji běží jen CLT, Xcode není) |
+| 2 Sandbox | vypnutý | potvrzeno |
+| 3 Zdroj PHP | spike rozhodne | **změněno:** primárně lahve shivammathur/php pro 5.6–8.5 a homebrew/core pro 8.6/MariaDB/Nginx; instalátor je stahuje sám z GHCR (URL+SHA256 v manifestu v repozitáři), ověřuje checksum a přepisuje na soukromý @rpath strom. Globální Homebrew není podmínkou běhu. Rosetta: **není potřeba**. Vlastní kompilace jen jako fallback (např. mcrypt). |
+| 4 Rozsah PHP | 5.6 → aktuální stabilní | potvrzeno; dnes 8.6. Instalace na požádání; EOL verze mají v UI štítek |
+| 5 PHP-FPM | jako aktuální uživatel, pool/verze | potvrzeno; `pm` režim rozhodne benchmark ve Fázi 1 (spike běžel na `dynamic`) |
+| 6 Nginx | vlastní binárka pod aplikací | potvrzeno (core lahev 1.31.11 + přebalení) |
+| 7 Porty/URL | MVP 8080/8443 | **změněno:** 8080 může být obsazený → předvolby portů + detekce volných, výběr v GUI ze seznamu. HTTPS předvolba 8443. |
+| 8 DNS/hosts | MVP jedna doména + Host | potvrzeno; „hezký režim“ až Fáze 4 (viz spike) |
+| 9 MariaDB | 11.4 výchozí, 10.11 izolovaná | potvrzeno věrzně; **zdroj jsou brew lahve** (oficiální macOS tarball není) |
+| 10 Konfigurace projektu | centrální registr + `.php-version` | potvrzeno |
+| 11 TLS | Fáze 4 | beze změny |
+| 12 Web DB admin | Adminer ve Fázi 4 | beze změny |
+| 13 Aktualizace | Sparkle až F5 | beze změny |
+| 14 Název/ikona | pracovně LocalDev | otevřené (§17 zadání) |
+| 15 Nastavení jen výběrem | — | potvrzeno; inventář níže (§8 tohoto dokumentu) |
+| 16 Kontrola UX/UI | screenshoty + checklist od Fáze 3 | potvrzeno |
+
+## 7. Runtime cesta (závazná pro Fázi 1)
+
+1. `Scripts/` drží **manifest**: pro každou verzi URL lahve na GHCR + SHA256 + bottle tag
+   podle macOS major + seznam dílcích závislostí (reálný seznam, ne odhad).
+2. Instalátor (`LocalDevCore`) stahuje lahve přímo (žádné volání uživatelského `brew`),
+   ověřuje SHA256 proti manifestu, rozbaluje do
+   `~/Library/Application Support/LocalDev/runtimes/…`, provede @rpath přebalení
+   (automatizovaná verze `spikes/rewrite_bottle.py`) a ad-hoc podpis; výsledek musí
+   projít `php -v` / `mariadbd --version` / `nginx -v` smoke checkem, jinak instalace
+   selže a nahlásí chybu (atomický swap vedle běžící verze, §12 zadání).
+3. Závislosti PHP verzí se ukládají do **sdíleného poolu** (`runtimes/deps/…`, plochý
+   seznam `@rpath` knihoven s rozlišením verzí v názvech, např. `libicudata.79.dylib`),
+   aby se mezi verzemi nedublovaly. Fáze 1 musí spočítat a otestovat uzavření závislostí
+   per verze (spike počítal 48–53 knihoven na verzi).
+4. Změna verze runtime = nový řádek v manifestu + záznam sem (§18 zadání).
+
+## 8. Inventář nastavení pro GUI — jen výběr, žádné psaní (§10.7)
+
+Každé nastavení má uzavřenou množinu hodnot. **Nenalezena žádná hodnota, která by
+vyžadovala textové pole** — jediná povolená výjimka zůstává vyhledávání v seznamu
+projektů. Plná tabulka z §10.7 zadání platí beze změny; doplnění z auditu/spikeů:
+
+| Nastavení | Prvek v GUI | Povolené hodnoty |
+|---|---|---|
+| PHP verze projektu | dropdown nainstalovaných + tlačítko „Nainstalovat…“ | 5.6, 7.0–7.4, 8.0–8.6 (dle matrix výše) |
+| Framework / docroot / MariaDB instance projektu | pickery | PS/WP/Laravel/Obecný/Neznámý; kořen/`public/`; 11.4 výchozí, 10.11 izolovaná |
+| Porty HTTP/HTTPS/MariaDB | dropdown předvoleb + detekované volné porty | předvolby dle stavu stroje (8080 obsazen → nabídne se další volný; nikdy se nepíše číslo) |
+| FPM režim poolu | segmentovaná volba | ondemand / dynamic / static |
+| OPcache | přepínač | zap/vyp per verze (generuje `zend_extension`) |
+| Limity PHP/Nginxu | dropdown profilů | předvolby (např. 256M/512M/1G, upload 64M/256M/1G) |
+| Extensiony | zaškrtávací seznam z reálného seznamu verze | vč. `intl` (u 7.4+) |
+| sql_mode profil MariaDB | dropdown | „Kompatibilní se starými projekty“ / „Výchozí MariaDB 11.4“ |
+| HTTPS, redirect, auto-start, start při přihlášení | přepínače | zap/vyp |
+| Kořenové složky, umístění dat, editor/terminál, importní SQL, certifikát | systémové dialogy / picker detekovaných aplikací | výběr souboru/složky/aplikace |
+| Název DB, uživatel, heslo, URL/host | jen čtení + tlačítko „Kopírovat“ | generuje aplikace |
+| Režim URL | picker | s portem (`*.localdev:PORT`) / bez portu (`*.test`, až Fáze 4) |
+
+## 9. Rizika a nálezy před Fází 1
+
+- **mcrypt u 5.6** (viz spike) — ověřit s reálným starým PS ve Fázi 2.
+- **Disk:** 83 GiB volných; MAMP databáze 52 GB. Migrace velkých projektů musí být
+  po jednom, s mazáním mezikopií (dump se po importu podle volby smaže).
+- **Lahve vázané na macOS major** — mimo tento stroj by instalátor potřeboval jiný
+  bottle tag; v1 cílí na tento Mac (macOS 27), manifest mapování připraví.
+- **Ad-hoc podpis přebalených binárek** — Gatekeeper může při prvním spuštění chtít
+  potvrzení; dokumentace to popíše (jako u Lumichatu).
+
+## 10. Stav po Fázi 0 a další krok
+
+- Hotovo: audit stroje i MAMPU, baseline (warm), spike PHP 5.6/7.4/8.3 + e2e stack,
+  spike MariaDB 11.4 (běží, vč. připojení z PHP 5.6) a 10.11 (běží `-version`),
+  spike Nginx, spike portů/DNS, support matrix, inventář nastavení §10.7.
+- Dočasný stav stroje po spikech: `brew tap shivammathur/php` byl přidán a zase odebrán
+  (`brew untap` + `untrust`), `spikes/work/` (4,3 GB) smazán; zůstal jen
+  `spikes/rewrite_bottle.py`. MAMP běží dál beze změny, žádné projekty nebyly dotčeny.
+- **Další krok až po schválení uživatele: Fáze 1** — jádro bez GUI, jeden stack
+  (vzorek PHP 8.3 přes shivam lahev + @rpath instalátor podle §7 výše), CLI v1,
+  `build.sh`/`run_tests.sh` podle vzoru Lumichatu.
+- Otevřené otázky pro uživatele (neblokující, §17 zadání + nové z auditu):
+  zástupní projekty pro migraci (navrženi v §3), zda vyhovují předvolby portů
+  s detekcí obsazení (§6/7 změna), konečný název/ikona před Fází 3.
+
+---
+
+## 11. Fáze 1 — dokončeno 12. 12. 2026 (po schválení Fáze 0)
+
+Uživatel schválil zástupce `ps16`, `kaufbauer-ps92`, `4fold` (+ povinná kontrola
+`bezvatriko`) a řešení obsazeného portu (aplikace si sama najde volný a nabídne ho).
+
+**Vzniklo:** `LocalDevCore` (registry/discovery/config generátor/ProcessManager/
+RuntimeInstaller/DatabaseManager/PortPicker, enumy hodnot pro GUI), CLI v1
+(`status`, `start|stop|restart`, `site list`, `logs`, `--json` všude),
+minimální GUI (stav služeb, Start/Stop/Restart, přehled projektů — už teď bez
+jediného textového pole, plné obrazovky a kontrola §10.8 přijdou ve Fázi 3),
+`Scripts/generate-manifest.py` + `Scripts/manifest.json` (50 lahví pinovaných
+SHA256+GHCR token scope, celkem 350 MB stažení), `build.sh`, `run_tests.sh`,
+`smoke.sh`, fixture projekty v `Fixtures/`.
+
+**Ověřeno na tomto Macu:** `run_tests.sh` 33/33; `./smoke.sh` OK (fixture +
+`PHP 8.3.37 … intl=1 mysqli=1 opcache=1`, MariaDB dotaz, data přežila restart,
+po stopu žádné sirotky); opakovaný start stacku 3,5 s; porty HTTP **8081**
+(8080 obsazen Laravel Reverb → picker správně přeskočil), MariaDB **13306**;
+registrováno 61 projektů z `~/Sites/dev`, pro každý vytvořena DB+uživatel
+(výchozí instance 11.4, hesla v `secrets.json` 0600). Runtime v Application
+Support zabírá **761 MB** (MariaDB strom 434 MB vč. include/testů — případné
+prořezání až podle potřeby disku). MAMP ani cizí projekty nedotčeny (ověřeno;
+žádné `.php-version` se zatím nepíše — to je Fáze 2).
+
+**Nálezy z realizace (doplňují §7 runtime cesty):**
+
+- GHCR stahování: token scope se odvozuje z cesty blob URL; pro shivam PHP je
+  cesta jiná než u core (`/v2/shivammathur/php/php/<major.minor>/blobs/…`,
+  scope `repository:shivammathur/php/php:pull`) — manifest to nese per záznam.
+- Po přebalení se musí podepsat **všechny** Mach-O soubory, nejen změněné —
+  nepodepsané `opcache.so` macOS při načtení zabije (exit 137).
+- Prořezávání uzavření závislostí musí sledovat i `@loader_path` závislosti
+  (ICU knihovny se odkazují na sourozence), jinak zmizí např. `libicudata`.
+  **libtool není build-only** — `libltdl` je runtime závislost `libodbc`; z fixu
+  v generátoru manifestu.
+- Cesty s mezerou („Application Support“): v nginx configu se všechny cesty
+  uvádějí v uvozovkách (vč. `fastcgi_pass "unix:…"`); `mariadb-install-db`
+  mezery nezvládá, proto se mu cesty předávají přes dočasné symlinky bez mezer.
+- Identita PHP-FPM procesu se přes `ps` ověřuje i podle cesty ke konfiguračnímu
+  souboru — FPM si přepisuje titulky procesu a cesta k binárce v nich není.
+- Instalátor má rychlou cestu: když stromy projdou smoke testem, závislosti
+  se znovu nestahují; po instalaci se pool stažených knihoven maže.
+- `Sources/localdev/` přejmenováno na `Sources/LocalDevCLI/` — na case-insensitive
+  APFS se `localdev` a `LocalDev` (GUI) kolidují.
+
+**Další krok: Fáze 2** — všechny PHP verze vč. 5.6, per-projekt přiřazení,
+shimy. **mcrypt u 5.6 ověřit na `ps16`/`bezvatriko`**; pokud by chybějící mcrypt
+některý projekt zablokoval, nejdřív hlásit uživateli, teprve pak řešit náhradu.

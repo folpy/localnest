@@ -1,0 +1,5 @@
+build/
+spikes/work/
+.DS_Store
+*.pyc
+__pycache__/

@@ -1,0 +1,6 @@
+{
+  "name": "localdev-fixtures/laravel-min",
+  "require": {
+    "php": "^8.3"
+  }
+}

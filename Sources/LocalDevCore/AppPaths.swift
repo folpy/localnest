@@ -1,0 +1,99 @@
+import Foundation
+
+/// Cesty v Application Support (§5 zadání). Runtime binárky nikdy nejsou v repozitáři.
+public struct AppPaths {
+    public let base: String
+
+    public init(base: String? = nil) {
+        if let base {
+            self.base = base
+        } else if let env = ProcessInfo.processInfo.environment["LOCALDEV_HOME"], !env.isEmpty {
+            self.base = env
+        } else {
+            let home = FileManager.default.homeDirectoryForCurrentUser.path
+            self.base = (home as NSString).appendingPathComponent("Library/Application Support/LocalDev")
+        }
+    }
+
+    public static var live: AppPaths { AppPaths() }
+
+    public var runtimes: String { join("runtimes") }
+    public var depsLib: String { join("runtimes/.deps-lib") }   // dočasné úložiště stažených knihoven závislostí
+    public var downloadTmp: String { join("runtimes/.download-tmp") }
+    public var run: String { join("run") }
+    public var logs: String { join("logs") }
+    public var mariadbData: String { join("mariadb-data/default-11.4") }
+    public var certs: String { join("certs") }
+    public var projectsFile: String { join("projects.json") }
+    public var secretsFile: String { join("secrets.json") }
+    public var settingsFile: String { join("settings.json") }
+
+    public func nginxBinary(manifest: ManifestFile) throws -> String {
+        try runtimeBinary(kind: "nginx", manifest: manifest)
+    }
+    public func phpBinary(version: PhpVersion, manifest: ManifestFile) throws -> String {
+        try runtimeBinary(kind: "php", phpVersion: version, manifest: manifest)
+    }
+    public func phpFpmBinary(version: PhpVersion, manifest: ManifestFile) throws -> String {
+        let dir = try runtimeDir(kind: "php", phpVersion: version, manifest: manifest)
+        return (dir as NSString).appendingPathComponent("sbin/php-fpm")
+    }
+    public func mariadbBinary(name: String, manifest: ManifestFile) throws -> String {
+        let dir = try runtimeDir(kind: "mariadb", manifest: manifest)
+        return (dir as NSString).appendingPathComponent("bin/\(name)")
+    }
+
+    /// Strom nainstalovaného runtime: runtimes/<kind>/<verze>/<plná verze>/…
+    public func runtimeDir(kind: String, phpVersion: PhpVersion? = nil, manifest: ManifestFile) throws -> String {
+        let bottle = try manifest.bottle(kind: kind, phpVersion: phpVersion)
+        let root = join("runtimes/\(kind)/\(bottle.versionKey)")
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(atPath: root), items.count == 1 else {
+            throw LocalDevError.runtimeNotInstalled("\(kind) \(bottle.version) není nainstalovaný (spusťte start)")
+        }
+        return (root as NSString).appendingPathComponent(items[0])
+    }
+
+    public func runtimeBinary(kind: String, phpVersion: PhpVersion? = nil, manifest: ManifestFile) throws -> String {
+        let dir = try runtimeDir(kind: kind, phpVersion: phpVersion, manifest: manifest)
+        let binDir = (dir as NSString).appendingPathComponent("bin")
+        guard let items = try? FileManager.default.contentsOfDirectory(atPath: binDir) else {
+            throw LocalDevError.runtimeNotInstalled("\(kind): chybí složka bin")
+        }
+        // hlavní binárka se jmenuje jako druh (nginx/php/mariadbd leží v libexec u mariadb) — řeší volající podle kind
+        let preferred = kind == "mariadb" ? "mariadbd" : kind
+        if items.contains(preferred) {
+            return (binDir as NSString).appendingPathComponent(preferred)
+        }
+        throw LocalDevError.runtimeNotInstalled("\(kind): binárka \(preferred) nenalezena")
+    }
+
+    public func ensureDirectories() throws {
+        for dir in [base, runtimes, depsLib, downloadTmp, run, logs, certs,
+                    join("mariadb-data"), join("run/sites"), join("run/client_body"),
+                    join("run/proxy"), join("run/fastcgi"), join("run/uwsgi"), join("run/scgi")] {
+            try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        }
+    }
+
+    func join(_ sub: String) -> String { (base as NSString).appendingPathComponent(sub) }
+}
+
+public enum LocalDevError: Error, CustomStringConvertible {
+    case runtimeNotInstalled(String)
+    case manifestNotFound
+    case checksumMismatch(String)
+    case commandFailed(String)
+    case portUnavailable(String)
+    case serviceFailed(String)
+
+    public var description: String {
+        switch self {
+        case .runtimeNotInstalled(let s), .checksumMismatch(let s), .commandFailed(let s),
+             .portUnavailable(let s), .serviceFailed(let s):
+            return s
+        case .manifestNotFound:
+            return "Chybí manifest runtime lahví (Scripts/manifest.json)"
+        }
+    }
+}

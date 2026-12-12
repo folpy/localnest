@@ -1,0 +1,218 @@
+import Foundation
+
+/// Generování konfigurací (čistě textové buildery + zápis do run/).
+/// Vždy nejdřív validace (`nginx -t`, `php-fpm -t`) — tu řeší Engine před reloadem (§5).
+public enum ConfigGenerator {
+
+    public static func fastcgiParamsContent() -> String {
+        """
+        fastcgi_param QUERY_STRING $query_string;
+        fastcgi_param REQUEST_METHOD $request_method;
+        fastcgi_param CONTENT_TYPE $content_type;
+        fastcgi_param CONTENT_LENGTH $content_length;
+        fastcgi_param SCRIPT_NAME $fastcgi_script_name;
+        fastcgi_param REQUEST_URI $request_uri;
+        fastcgi_param DOCUMENT_URI $document_uri;
+        fastcgi_param DOCUMENT_ROOT $document_root;
+        fastcgi_param SERVER_PROTOCOL $server_protocol;
+        fastcgi_param REQUEST_SCHEME $scheme;
+        fastcgi_param HTTPS $https if_not_empty;
+        fastcgi_param GATEWAY_INTERFACE CGI/1.1;
+        fastcgi_param SERVER_SOFTWARE nginx;
+        fastcgi_param REMOTE_ADDR $remote_addr;
+        fastcgi_param REMOTE_PORT $remote_port;
+        fastcgi_param SERVER_ADDR $server_addr;
+        fastcgi_param SERVER_PORT $server_port;
+        fastcgi_param SERVER_NAME $server_name;
+        fastcgi_param REDIRECT_STATUS 200;
+        """
+    }
+
+    /// Cesty v nginx configu vždy v uvozovkách — runtime leží pod „Application Support“ (mezera).
+    private static func q(_ path: String) -> String { "\"\(path)\"" }
+
+    public static func nginxMainConfig(paths: AppPaths, httpPort: Int) -> String {
+        """
+        pid \(q(paths.run + "/nginx.pid"));
+        error_log \(q(paths.logs + "/nginx-main-error.log"));
+        worker_processes 1;
+
+        events {
+            worker_connections 256;
+        }
+
+        http {
+            access_log \(q(paths.logs + "/nginx-access.log"));
+            client_max_body_size 256M;
+            client_body_temp_path \(q(paths.run + "/client_body"));
+            proxy_temp_path \(q(paths.run + "/proxy"));
+            fastcgi_temp_path \(q(paths.run + "/fastcgi"));
+            uwsgi_temp_path \(q(paths.run + "/uwsgi"));
+            scgi_temp_path \(q(paths.run + "/scgi"));
+            include \(q(paths.run + "/sites/*.conf"));
+        }
+        """
+    }
+
+    public static func siteConfig(project: Project, httpPort: Int, fpmSocket: String,
+                                  paths: AppPaths, isDefault: Bool = false) -> String {
+        let defaultFlag = isDefault ? " default_server" : ""
+        let root = project.docrootPath
+        let serverNames = isDefault ? "\(project.host) localhost" : project.host
+        return """
+        server {
+            listen 127.0.0.1:\(httpPort)\(defaultFlag);
+            server_name \(serverNames);
+            root \(q(root));
+            index index.php;
+            access_log \(q(paths.logs + "/\(project.id).access.log"));
+            error_log \(q(paths.logs + "/\(project.id).error.log"));
+            client_max_body_size 256M;
+
+            location / {
+                try_files $uri $uri/ /index.php?$args;
+            }
+
+            location ~ \\.php$ {
+                include \(q(paths.run + "/fastcgi_params"));
+                fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+                fastcgi_pass "unix:\(fpmSocket)";
+                fastcgi_read_timeout 300;
+            }
+
+            location ~ /\\.(git|svn) {
+                return 404;
+            }
+        }
+        """
+    }
+
+    public static func fpmConfig(paths: AppPaths, version: PhpVersion, mode: FpmMode) -> String {
+        let pool = "php" + version.rawValue.replacingOccurrences(of: ".", with: "")
+        let pmBlock: String
+        switch mode {
+        case .ondemand:
+            pmBlock = """
+            pm = ondemand
+            pm.max_children = 10
+            pm.max_requests = 500
+            """
+        case .statik:
+            pmBlock = """
+            pm = static
+            pm.max_children = 5
+            pm.max_requests = 500
+            """
+        case .dynamic:
+            pmBlock = """
+            pm = dynamic
+            pm.max_children = 10
+            pm.start_servers = 2
+            pm.min_spare_servers = 1
+            pm.max_spare_servers = 3
+            pm.max_requests = 500
+            """
+        }
+        return """
+        [global]
+        pid = \(paths.run)/\(pool)-fpm.pid
+        error_log = \(paths.logs)/\(pool)-fpm.log
+        daemonize = yes
+
+        [\(pool)]
+        listen = \(paths.run)/\(pool).sock
+        \(pmBlock)
+        request_terminate_timeout = 300
+        php_admin_value[error_log] = \(paths.logs)/\(pool)-error.log
+        """
+    }
+
+    /// Cesta k socketu poolu dané verze (pool se sdílí napříč projekty, §5).
+    public static func fpmSocket(paths: AppPaths, version: PhpVersion) -> String {
+        let pool = "php" + version.rawValue.replacingOccurrences(of: ".", with: "")
+        return "\(paths.run)/\(pool).sock"
+    }
+
+    public static func phpIniContent(paths: AppPaths, version: PhpVersion,
+                                     extensionDir: String, enableIntl: Bool) -> String {
+        let pool = "php" + version.rawValue.replacingOccurrences(of: ".", with: "")
+        var lines = [
+            "; vygenerováno aplikací LocalDev — needitovat ručně",
+            "extension_dir = \"\(extensionDir)\"",
+            "memory_limit = 512M",
+            "max_execution_time = 300",
+            "max_input_time = 300",
+            "post_max_size = 256M",
+            "upload_max_filesize = 256M",
+            "display_errors = On",
+            "display_startup_errors = On",
+            "log_errors = On",
+            "error_log = \(paths.logs)/\(pool)-error.log",
+            "date.timezone = Europe/Prague",
+            "zend_extension = \"\(extensionDir)/opcache.so\"",
+        ]
+        if enableIntl { lines.append("extension = intl.so") }
+        return lines.joined(separator: "\n") + "\n"
+    }
+
+    public static func mariadbConfig(paths: AppPaths, basedir: String, port: Int) -> String {
+        """
+        [client]
+        socket = \(paths.run)/mariadb.sock
+        default-character-set = utf8mb4
+
+        [mysqld]
+        basedir = \(basedir)
+        datadir = \(paths.mariadbData)
+        socket = \(paths.run)/mariadb.sock
+        pid-file = \(paths.run)/mariadbd.pid
+        port = \(port)
+        bind-address = 127.0.0.1
+        log-error = \(paths.logs)/mariadbd-error.log
+        character-set-server = utf8mb4
+        collation-server = utf8mb4_unicode_ci
+        lower-case-table-names = 2
+        sql_mode = NO_ENGINE_SUBSTITUTION
+        max_allowed_packet = 256M
+        """
+    }
+
+    // MARK: - zápis na disk
+
+    public static func writeAll(paths: AppPaths, projects: [Project], httpPort: Int,
+                                mariadbPort: Int, fpmMode: FpmMode,
+                                phpVersions: [PhpVersion],
+                                phpExtensionDirs: [PhpVersion: String],
+                                mariadbBasedir: String) throws {
+        let fm = FileManager.default
+        try paths.ensureDirectories()
+        func write(_ content: String, _ rel: String) throws {
+            let path = (paths.base as NSString).appendingPathComponent(rel)
+            try content.write(toFile: path, atomically: true, encoding: .utf8)
+        }
+        try write(fastcgiParamsContent() + "\n", "run/fastcgi_params")
+        try write(nginxMainConfig(paths: paths, httpPort: httpPort) + "\n", "run/nginx.conf")
+        // per-projektální server bloky; výchozí (localhost) je fixture hello-php, jinak první projekt
+        let sorted = projects.sorted { $0.id < $1.id }
+        let defaultId = sorted.first { $0.id == "hello-php" }?.id ?? sorted.first?.id
+        for project in sorted {
+            let socket = fpmSocket(paths: paths, version: project.phpVersion)
+            let conf = siteConfig(project: project, httpPort: httpPort, fpmSocket: socket,
+                                  paths: paths, isDefault: project.id == defaultId)
+            try write(conf + "\n", "run/sites/\(project.id).conf")
+        }
+        for version in phpVersions {
+            let pool = "php" + version.rawValue.replacingOccurrences(of: ".", with: "")
+            try write(fpmConfig(paths: paths, version: version, mode: fpmMode) + "\n",
+                      "run/\(pool)-fpm.conf")
+            if let extDir = phpExtensionDirs[version] {
+                let intlExists = fm.fileExists(atPath: (extDir as NSString).appendingPathComponent("intl.so"))
+                try write(phpIniContent(paths: paths, version: version, extensionDir: extDir,
+                                        enableIntl: intlExists),
+                          "run/\(pool).ini")
+            }
+        }
+        try write(mariadbConfig(paths: paths, basedir: mariadbBasedir, port: mariadbPort) + "\n",
+                  "run/mariadb.cnf")
+    }
+}
