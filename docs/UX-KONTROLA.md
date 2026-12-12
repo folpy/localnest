@@ -177,3 +177,13 @@ Tab tentokrát prošel). Snímky: `main-light-default.png`,
 `detail-migration-dark.png`, `settings-*.png`, `migration-wizard-dark.png`.
 Testy jádra 90/90 a oba smoke testy zelené — redesign se jádra
 i projektů nedotkl.
+
+**Oprava ikony v Docku (12. 12. 2026, zpětná vazba uživatele):** menší
+velikosti v `.icns` vzniklé zmenšením přes `sips` ztratily pozadí
+(zůstaly jen průhledné obrysy), takže ikona v Docku chyběla. Všechny
+velikosti byly znovu vygenerovány zmenšením přes PIL a ověřeny
+extrakcí z `.icns` (střed každé velikosti = neprůhledné světlé pozadí);
+následně se obnovila registrace aplikací (`lsregister`), restartoval
+Dock a Finder a aplikace se znovu spustila. Postranní panel dostal
+výslovně bílé pozadí a nadpis detailu 24 pt, aby byla varianta A
+v běhu jasně rozpoznatelná.

@@ -229,6 +229,7 @@ struct MainView: View {
                 .foregroundStyle(.tertiary)
                 .padding(.bottom, 6)
         }
+        .background(Color(nsColor: .controlBackgroundColor))
     }
 
     private var emptyListGuidance: some View {

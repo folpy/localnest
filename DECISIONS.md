@@ -619,4 +619,7 @@ přirozeně tmavne, návrh A je světlá podoba).
 Ikona aplikace regenerována ve stylu A (`Scripts/make-icon.swift` +
 `iconutil`): světlé mátové pozadí, tmavě tyrkysové hnízdo, bílá vejce;
 `.icns` obsahuje 16–1024 px (vč. retina 2×) pro Dock, Finder i okno.
-Záznam kontroly a nové snímky: `docs/UX-KONTROLA.md` (redesign 32/34).
+Pozor (nález 12. 12. 2026): velikosti zmenšené přes `sips` ztratily
+pozadí — proto ikona v Docku chyběla; správná cesta je zmenšení přes
+PIL + ověření pixelů po extrakci z `.icns`, pak `lsregister` a restart
+Docku. Záznam kontroly a nové snímky: `docs/UX-KONTROLA.md`.

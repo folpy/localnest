@@ -66,7 +66,7 @@ struct ProjectDetailView: View {
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(project.id)
-                .font(.title2.weight(.semibold))
+                .font(.system(size: 24, weight: .semibold))
             Text(project.path)
                 .font(.caption)
                 .foregroundStyle(.secondary)
