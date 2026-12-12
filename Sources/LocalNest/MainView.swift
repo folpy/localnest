@@ -105,7 +105,7 @@ struct MainView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 Text("LocalNest")
-                    .font(.title2.weight(.semibold))
+                    .font(.system(size: 17, weight: .semibold))
                 ForEach(model.services, id: \.name) { service in
                     HStack(spacing: 5) {
                         Circle()
@@ -121,7 +121,7 @@ struct MainView: View {
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(Capsule().fill(service.running ? Color.green.opacity(0.15) : Color.secondary.opacity(0.12)))
+                    .background(Capsule().fill(Color.secondary.opacity(0.12)))
                     .fixedSize(horizontal: true, vertical: false)
                 }
                 Spacer()
@@ -179,7 +179,7 @@ struct MainView: View {
             .frame(minHeight: 20)
         }
         .padding(12)
-        .background(Color(nsColor: .controlBackgroundColor).opacity(0.45))
+        .background(Color(nsColor: .controlBackgroundColor))
     }
 
     private var sidebar: some View {
@@ -197,11 +197,7 @@ struct MainView: View {
             .padding(.vertical, 5)
             .background(
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(Color(nsColor: .controlBackgroundColor))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.75)
+                    .fill(Color.secondary.opacity(0.12))
             )
             .padding(.horizontal, 8)
 
@@ -220,6 +216,7 @@ struct MainView: View {
                     ForEach(model.filteredProjects) { project in
                         projectRow(project)
                             .tag(project.id)
+                            .listRowBackground(Color.clear)
                             .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
                             .listRowSeparator(.hidden)
                     }
@@ -273,16 +270,18 @@ struct MainView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .padding(10)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
         .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(nsColor: .controlBackgroundColor))
+            RoundedRectangle(cornerRadius: 8)
+                .fill(isSelected ? Color.nestBrand.opacity(0.12) : Color.clear)
         )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
-                .stroke(isSelected ? Color.nestBrand : Color(nsColor: .separatorColor).opacity(0.55),
-                        lineWidth: isSelected ? 1.5 : 0.75)
-        )
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color(nsColor: .separatorColor).opacity(0.45))
+                .frame(height: 0.5)
+                .padding(.horizontal, 10)
+        }
     }
 
     private func dbStatusLabel(_ project: Project) -> some View {
@@ -312,7 +311,7 @@ struct MainView: View {
             }
         }
         .labelsHidden()
-        .frame(width: 175)
+        .frame(width: 150)
         .disabled(model.busy)
         .help("PHP verze projektu (chybějící se po výběru nainstaluje)")
     }

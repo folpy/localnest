@@ -60,6 +60,7 @@ struct ProjectDetailView: View {
             }
         }
         .onDisappear { model.stopLogTimer() }
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private var headerSection: some View {
@@ -456,8 +457,12 @@ struct ProjectDetailView: View {
                     .padding(8)
             }
             .frame(height: 220)
-            .background(Color(nsColor: .controlBackgroundColor))
+            .background(Color.secondary.opacity(0.08))
             .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Color(nsColor: .separatorColor).opacity(0.35), lineWidth: 0.75)
+            )
             Text("Živý náhled — obnovuje se každé 2 sekundy.")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
@@ -469,15 +474,15 @@ private extension View {
     /// Karta sekce detailu: zaoblené rohy + tenký rámeček, vhodná pro světlý i tmavý režim.
     func cardStyle() -> some View {
         self
-            .padding(14)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
-                RoundedRectangle(cornerRadius: 12)
+                RoundedRectangle(cornerRadius: 10)
                     .fill(Color(nsColor: .controlBackgroundColor))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color(nsColor: .separatorColor).opacity(0.55), lineWidth: 0.75)
+                RoundedRectangle(cornerRadius: 10)
+                    .stroke(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.75)
             )
     }
 }

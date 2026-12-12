@@ -134,3 +134,46 @@ prázdné, popisky a rozložení jsou kompletní — viz limitace Fáze 3).
 **Soubory v této kontrole (aktuální build):** všechny snímky
 z předchozích sekcí přegenerované tímto během (`main-*`, `detail-*`,
 `migration-wizard-dark.png`, `settings-*.png`, `verification-report.json`).
+
+## Redesign — varianta A „Světlá klidná“ a nová ikona (12. 12. 2026)
+
+Uživatel si z návrhů v `docs/design-variants/` (3 varianty × hlavní okno,
+detail, nastavení a ikona) vybral **A Světlou klidnou**. Nasazeno jen
+v GUI vrstvě (hlavní okno, detail, nastavení, průvodce migrací) — funkčnost,
+bindingy, akce ani jádro se nezměnily; ovládání zůstává pouze výběrem
+(`grep TextField` = nadále jen vyhledávání projektů + komentář).
+
+Co se vizuálně změnilo oproti předchozímu vzhledu:
+
+- **Hlavní okno:** bílá hlavička s jemnou linkou, menší nadpis, stavové
+  pilulky jednotně světle šedé (tečka + text nesou stav, ne barva pozadí),
+  seznam projektů jako klidné řádky oddělené hairline místo karet,
+  vybraný řádek jemně tyrkysový, vyhledávání v šedém poli bez rámečku.
+- **Detail projektu:** světlé pozadí okna, sekce jako bílé karty
+  s jemným rámečkem a zaoblením 10 pt, logy v šedém pruhu s rámečkem.
+- **Nastavení:** skutečné okno dál používá nativní grouped Form; sestava
+  pro ověření kreslí všechny sekce v jedné společné kartě (opraveno po
+  nálezu, kdy Section bez Formu rozpadla řádky do samostatných karet).
+- **Průvodce migrací:** vybrané projekty jemně tyrkysově podbarvené.
+- Tlačítka **Přidat projekt, Start/Stop/Restart/Obnovit stav,
+  Migrace z MAMP**, akce detailu, pickery PHP/frameworku/docrootu/instance
+  i veškerá nastavení výběrem zůstávají na svých místech beze změny
+  ovládání. Ve snímcích z ověřovacího režimu vypadají prominentní
+  tlačítka šedě (zachycené okno je neaktivní) — v aktivním okně
+  používají tyrkysový akcent aplikace.
+
+**Ikona aplikace (nová, varianta A):** světlé mátové pozadí, tmavě
+tyrkysové hnízdo se dvěma bílými vejci. Generátor `Scripts/make-icon.swift`
+(1024×1024) + `iconutil` → `Resources/AppIcon.icns` se všemi velikostmi
+16, 32, 64, 128, 256, 512 a 1024 px (retina 2×) pro Dock, Finder i okno
+aplikace; ověřeno výpisem velikostí všech PNG v iconsetu. Návrh ikony
+i velikostní řada: `docs/design-variants/varianta-A-svetla-ikona.png`.
+
+**Kontrola po redesignu:** integrovaný ověřovací režim 32/34 (běh
+12. 12. 2026; zbývající FAIL = prázdné zachycení skutečného okna
+Nastavení v tomto prostředí → snímky nastavení jsou vykreslené sekce;
+Tab tentokrát prošel). Snímky: `main-light-default.png`,
+`main-dark-default.png`, `detail-bezvatriko-light.png`,
+`detail-migration-dark.png`, `settings-*.png`, `migration-wizard-dark.png`.
+Testy jádra 90/90 a oba smoke testy zelené — redesign se jádra
+i projektů nedotkl.

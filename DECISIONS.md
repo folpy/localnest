@@ -600,3 +600,23 @@ izolovaná MariaDB 10.11 na projekt, Sparkle/notarizace (rozhodnutí uživatele)
 plné TTFB srovnání projektů (po sladění DB configů uživatelem).
 
 **Fáze 5 hotová dle zadání; žádné další fáze už nejsou.**
+
+---
+
+## 17. Redesign (po zadání) — varianta A „Světlá klidná“ + nová ikona (12. 12. 2026)
+
+Na žádost uživatele vznikly tři odlišné návrhy vzhledu (hlavní okno,
+detail, nastavení, ikona) uložené v `docs/design-variants/`:
+A Světlá klidná (nativní světlé skupiny), B Tmavá profesionální
+(grafitový nástrojový styl), C Brandová výrazná (gradientní hlavička).
+Uživatel vybral **variantu A**; nasazena jen ve GUI vrstvě
+(`MainView`, `ProjectDetailView`, `SettingsView`, `MigrationWizardView`) —
+žádná změna funkčnosti, bindingů, jádra, CLI ani testů (90/90,
+smoke testy zelené). Všechny ovládací prvky a pravidla „jen výběr“
+zůstávají; vzhled používá adaptivní systémové barvy (v tmavém režimu
+přirozeně tmavne, návrh A je světlá podoba).
+
+Ikona aplikace regenerována ve stylu A (`Scripts/make-icon.swift` +
+`iconutil`): světlé mátové pozadí, tmavě tyrkysové hnízdo, bílá vejce;
+`.icns` obsahuje 16–1024 px (vč. retina 2×) pro Dock, Finder i okno.
+Záznam kontroly a nové snímky: `docs/UX-KONTROLA.md` (redesign 32/34).

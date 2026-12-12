@@ -10,6 +10,8 @@ struct SettingsView: View {
     /// Sestava pro integrované ověření (§10.8): stejné sekce bez Form,
     /// který ImageRenderer vykresluje prázdný.
     var verificationContent: some View {
+        // Jedna společná karta pro všechny sekce: ve skutečném okně je to
+        // grouped Form, v sestavě ověření by Section jinak rozpadla na karty řádků.
         VStack(alignment: .leading, spacing: 20) {
             servicesSection
             portsSection
@@ -22,6 +24,12 @@ struct SettingsView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color(nsColor: .controlBackgroundColor)))
+        .overlay(RoundedRectangle(cornerRadius: 10)
+            .stroke(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.75))
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     var body: some View {
