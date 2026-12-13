@@ -44,17 +44,21 @@ struct MainView: View {
     private var mainContent: some View {
         VStack(spacing: 0) {
             header
-            // Vlastní tenká světlá linka místo systémového Divideru,
-            // který pod lištou vykresloval tlustou černou čáru přes celé okno.
-            Rectangle()
-                .fill(Color(nsColor: .separatorColor).opacity(0.45))
-                .frame(height: 0.75)
-            NavigationSplitView {
+            // Žádný oddělovač pod hlavičkou: kreslil se jako tlustá černá
+            // čára přes celé okno. Hlavička bez linky splývá se sidebarrem.
+            // Prosté HStack místo NavigationSplitView: split view na macOS
+            // nad detailem kreslí prázdný proužek toolbaru s tlustou černou
+            // linkou přes celé okno (ověřeno screenshotem) — tady nic takového není.
+            HStack(spacing: 0) {
                 sidebar
-                    .navigationSplitViewColumnWidth(min: 320, ideal: 380)
-            } detail: {
+                    .frame(width: 380)
+                    .frame(maxHeight: .infinity)
+                Rectangle()
+                    .fill(Color(nsColor: .separatorColor).opacity(0.45))
+                    .frame(width: 0.75)
                 if let project = model.selectedProject {
                     ProjectDetailView(model: model, project: project)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     detailPlaceholder
                 }

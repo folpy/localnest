@@ -39,14 +39,13 @@ struct ProjectDetailView: View {
     }
 
     var body: some View {
-        // Hlavička je pevná nad scrollujícím obsahem — uvnitř ScrollView končí
-        // při prvním zobrazení schovaná pod toolbarou detailu (ověřeno screenshotem).
+        // Hlavička je pevná nad scrollujícím obsahem, aby při prvním
+        // zobrazení neskončila schovaná — toolbar detailu už tu není.
         ScrollViewReader { proxy in
             VStack(spacing: 0) {
                 headerSection
                     .padding(.horizontal, 16)
-                    // horní odsazení přes výšku toolbaru detailu — hlavička by jinak začínala pod ní schovaná
-                    .padding(.top, 64)
+                    .padding(.top, 16)
                     .padding(.bottom, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Divider()
