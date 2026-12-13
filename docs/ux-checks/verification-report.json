@@ -116,11 +116,6 @@
       "passed" : true
     },
     {
-      "detail" : "screencapture exit 1, velikost 309851, prázdný obrázek: false",
-      "name" : "snímek migration-wizard-dark.png přes okno",
-      "passed" : false
-    },
-    {
       "detail" : "",
       "name" : "průvodce migrací zobrazen (výběr zaškrtávátky)",
       "passed" : true
@@ -176,7 +171,7 @@
       "passed" : true
     }
   ],
-  "date" : "2026-12-13T16:07:49Z",
+  "date" : "2026-12-13T16:13:12Z",
   "files" : [
     "main-dark-default.png",
     "main-dark-min.png",

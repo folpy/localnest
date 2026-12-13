@@ -83,16 +83,18 @@ struct MainView: View {
 
     /// Kulaté ikonkové tlačítko ovládání služeb (stejné akce jako dřívější
     /// textová tlačítka Start/Stop/Restart; popisek nese tooltip + přístupnost).
-    private func serviceIconButton(systemName: String, help: String, isProminent: Bool,
+    private func serviceIconButton(systemName: String, fontSize: CGFloat = 13, help: String, isProminent: Bool,
                                    disabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 13, weight: .semibold))
-                .frame(width: 34, height: 34)
+                .font(.system(size: fontSize, weight: .semibold))
+                .frame(width: 32, height: 32)
         }
         .buttonStyle(.plain)
-        .background(Circle().fill(isProminent ? Color.nestBrand : Color.secondary.opacity(0.12)))
+        .background(Circle().fill(isProminent ? Color.nestBrand : Color.secondary.opacity(0.12))
+            .frame(width: 32, height: 32))
         .foregroundStyle(isProminent ? Color.white : Color.primary)
+        .frame(width: 32, height: 32)
         .opacity(disabled ? 0.45 : 1)
         .disabled(disabled)
         .help(help)
@@ -196,13 +198,13 @@ struct MainView: View {
 
     private var headerServiceIcons: some View {
         HStack(spacing: 6) {
-            serviceIconButton(systemName: "play.fill", help: "Start", isProminent: true,
+            serviceIconButton(systemName: "play.fill", fontSize: 11.5, help: "Start", isProminent: true,
                               disabled: model.busy || model.allRunning) { model.start() }
-            serviceIconButton(systemName: "stop.fill", help: "Stop", isProminent: false,
+            serviceIconButton(systemName: "stop.fill", fontSize: 10.5, help: "Stop", isProminent: false,
                               disabled: model.busy) { model.stop() }
-            serviceIconButton(systemName: "arrow.clockwise", help: "Restart", isProminent: false,
+            serviceIconButton(systemName: "arrow.clockwise", fontSize: 13.5, help: "Restart", isProminent: false,
                               disabled: model.busy) { model.restart() }
-            serviceIconButton(systemName: "arrow.triangle.2.circlepath", help: "Obnovit stav", isProminent: false,
+            serviceIconButton(systemName: "arrow.triangle.2.circlepath", fontSize: 12.5, help: "Obnovit stav", isProminent: false,
                               disabled: model.busy) { model.refresh() }
         }
     }
