@@ -329,9 +329,6 @@ struct MainView: View {
                     .foregroundStyle(isSelected ? Color.white.opacity(0.75) : Color(red: 0.431, green: 0.404, blue: 0.373))
                     .lineLimit(1)
                 Spacer()
-                Text(project.framework.label)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.75) : Color(red: 0.431, green: 0.404, blue: 0.373))
                 phpPicker(project)
             }
         }
