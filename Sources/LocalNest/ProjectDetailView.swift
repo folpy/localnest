@@ -226,19 +226,14 @@ struct ProjectDetailView: View {
             Text("Databáze")
                 .font(.headline)
 
-            HStack {
+            // Instance je dnes jen údaj: všechny projekty sdílejí výchozí
+            // MariaDB 11.4 (izolovaná instance se nikdy nenasadila) — proto
+            // žádný výběr, jen hodnota jako u ostatních řádků.
+            HStack(spacing: 8) {
                 Text("Instance")
-                    .frame(width: 120, alignment: .leading)
-                Picker("Instance MariaDB", selection: Binding(
-                    get: { project.database.instance },
-                    set: { _ in }
-                )) {
-                    Text("default-11.4 (výchozí)").tag("default-11.4")
-                    Text("Izolovaná 10.11 (přijde ve Fázi 4)").tag("isolated-10.11")
-                        .disabled(true)
-                }
-                .labelsHidden()
-                .frame(width: 260, alignment: .leading)
+                    .frame(width: 150, alignment: .leading)
+                    .foregroundStyle(.secondary)
+                Text("default-11.4 (výchozí)")
                 Spacer()
             }
 
@@ -247,7 +242,7 @@ struct ProjectDetailView: View {
                 dbRow("Uživatel", info.user)
                 HStack(spacing: 8) {
                     Text("Heslo")
-                        .frame(width: 120, alignment: .leading)
+                        .frame(width: 150, alignment: .leading)
                         .foregroundStyle(.secondary)
                     Text(model.showPassword ? info.password : "••••••••••••")
                         .font(.system(.body, design: .monospaced))
@@ -291,16 +286,18 @@ struct ProjectDetailView: View {
     }
 
     private func dbRow(_ label: String, _ value: String) -> some View {
+        // Bez vlastního tlačítka Kopírovat na každém řádku (přehlednost):
+        // hodnoty jdou kopírovat výběrem textu, heslo a všechny údaje mají tlačítka zvlášť.
         HStack(spacing: 8) {
             Text(label)
-                .frame(width: 120, alignment: .leading)
+                .frame(width: 150, alignment: .leading)
                 .foregroundStyle(.secondary)
             Text(value)
                 .font(.system(.body, design: .monospaced))
+                .lineLimit(1)
+                .truncationMode(.middle)
                 .textSelection(.enabled)
             Spacer()
-            Button("Kopírovat") { model.copyToClipboard(value) }
-                .buttonStyle(.borderless)
         }
     }
 

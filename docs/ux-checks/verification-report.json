@@ -156,7 +156,7 @@
       "passed" : true
     },
     {
-      "detail" : "_TtGC7SwiftUIP10$1a78277c023AppKitWindowHostingViewGVS_15ModifiedContentGVS_8LazyViewGS1_GS1_V9LocalNest8MainViewVS_16_FlexFrameLayout_VS_14_TaskModifier2__VS_12RootModifier__, žádný",
+      "detail" : "žádný, _TtGC7SwiftUIP10$1a78277c023AppKitWindowHostingViewGVS_15ModifiedContentGVS_8LazyViewGS1_GS1_V9LocalNest8MainViewVS_16_FlexFrameLayout_VS_14_TaskModifier2__VS_12RootModifier__",
       "name" : "Tab přesouvá fokus v okně",
       "passed" : true
     },
@@ -171,7 +171,7 @@
       "passed" : true
     }
   ],
-  "date" : "2026-12-13T16:35:29Z",
+  "date" : "2026-12-13T16:53:57Z",
   "files" : [
     "main-dark-default.png",
     "main-dark-min.png",
