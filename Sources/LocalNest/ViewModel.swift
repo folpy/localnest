@@ -25,6 +25,8 @@ final class MainViewModel {
     // vyhledávání (jediné povolené textové pole v GUI, §10.7)
     var searchText: String = ""
     var selectedProjectId: String?
+    /// Projekt, pro který je otevřený výběr PHP verze v seznamu (popover).
+    var pickerProjectId: String?
 
     // nastavení (zrcadlo engine.Settings pro SwiftUI bindingy)
     var settings: Settings = Settings()

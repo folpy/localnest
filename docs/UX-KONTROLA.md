@@ -239,7 +239,9 @@ načítá jen při změně projektu a stav procesů se zjišťuje jedním
 bez portu ověřeno curl i v Chrome MCP (`bezvatriko-chrome-test.png`,
 skutečná homepage obchodu). Aplikace je nainstalovaná v
 `/Applications` (build opraven tak, že se CLI kopíruje do balíčku
-před podpisem). Ověření celku 30/34 — zbývající FAIL jsou prostředí
+před podpisem). PHP verze v řádku používá vlastní pilulku
+s popover seznamem — číslo verze je v řádku vždy viditelné
+(předchozí Menu verzi v úzkém řádku ořezávalo na pouhou šipku). Ověření celku 30/34 — zbývající FAIL jsou prostředí
 (prázdné zachycení okna Nastavení, Tab) a dočasná kontrola HTTPS,
 která vyžaduje běžící běžný Nginx na 8081 (teď ho drží uživatelův
 Laravel dev server; instance na 80/443 běží nezávisle).

@@ -374,32 +374,61 @@ struct MainView: View {
 
     /// Výběr verze v řádku jako lehké Menu (místo nativního popup pickeru
     /// v každém řádku — scrollování seznamu je s nimi sekavé). Stejná akce.
+    /// Vlastní výběr PHP verze v řádku: pilulka s viditelnou verzí otevírá
+    /// popover se seznamem verzí (aktuální zaškrtnutá). Lehký na scrollování —
+    /// obsah vzniká až při otevření, ne pro všech 62 řádků předem.
     func phpPicker(_ project: Project) -> some View {
         let isSelected = model.selectedProjectId == project.id
-        return Menu {
-            ForEach(PhpVersion.allCases, id: \.self) { version in
-                Button {
-                    model.setPhpVersion(projectId: project.id, version: version)
-                } label: {
-                    Label(version.label + (model.installedPhpVersions.contains(version) ? "" : " (nenainstalováno)"),
-                          systemImage: version == project.phpVersion ? "checkmark" : "")
-                }
-            }
+        return Button {
+            model.pickerProjectId = project.id
         } label: {
             HStack(spacing: 4) {
                 Text(project.phpVersion.rawValue)
+                    .font(.system(size: 13, weight: .medium))
+                Spacer(minLength: 2)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
             }
-            .font(.system(size: 13))
             .foregroundStyle(isSelected ? Color.white : Color(red: 0.20, green: 0.24, blue: 0.58))
             .padding(.horizontal, 8)
-            .frame(height: 26)
+            .frame(width: 86, height: 26)
             .background(RoundedRectangle(cornerRadius: 6)
                 .fill(isSelected ? Color.white.opacity(0.18) : Color.secondary.opacity(0.12)))
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize(horizontal: true, vertical: false)
+        .buttonStyle(.plain)
         .disabled(model.busy)
         .help("PHP verze projektu (chybějící se po výběru nainstaluje)")
-        .accessibilityLabel("PHP verze projektu \(project.id)")
+        .accessibilityLabel("PHP verze projektu \(project.id), aktuálně \(project.phpVersion.rawValue)")
+        .popover(isPresented: Binding(
+            get: { model.pickerProjectId == project.id },
+            set: { if !$0 && model.pickerProjectId == project.id { model.pickerProjectId = nil } }
+        )) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(PhpVersion.allCases, id: \.self) { version in
+                    Button {
+                        model.pickerProjectId = nil
+                        model.setPhpVersion(projectId: project.id, version: version)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark")
+                                .frame(width: 14)
+                                .opacity(version == project.phpVersion ? 1 : 0)
+                            Text(version.label)
+                            Spacer()
+                            if !model.installedPhpVersions.contains(version) {
+                                Text("nenainstalováno")
+                                    .font(.caption)
+                                    .foregroundStyle(.orange)
+                            }
+                        }
+                        .padding(.horizontal, 8)
+                        .frame(width: 210, height: 28)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(6)
+        }
     }
 }
