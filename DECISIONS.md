@@ -653,3 +653,12 @@ workeři běží jako aktuální uživatel). Aplikace se instaluje do
 `/Applications`; `build.sh` nově kopíruje CLI do balíčku před
 podpisem. Projekt bezvatriko byl v Chrome (MCP) otestován na
 adrese bez portu — skutečná homepage obchodu, bez DB chyby.
+Aktualizace aplikace jsou od 13. 12. 2026 řešené **Sparkle feedem
+na GitHubu** (repo `folpy/localnest`, stejně jako Lumichat):
+`publish-release.sh` bumpne verzi, sestaví, zabalí zip, vygeneruje
+podepsaný `appcast.xml` (EdDSA klíč v Keychainu, účet
+`dev.localnest.app`), vytvoří GitHub release a pushne appcast.
+První release **v0.1.1** je publikovaný a feed živý; aplikace má
+v menu „Zkontrolovat aktualizace…“ a automatickou kontrolu zapnutou.
+Instalace do `/Applications` (podpis opraven pořadím kopírování
+CLI/frameworku před codesignem).
