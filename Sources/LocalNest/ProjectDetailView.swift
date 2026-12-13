@@ -19,14 +19,12 @@ struct ProjectDetailView: View {
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                     VStack(spacing: 14) {
                         migrationSection.cardStyle()
-                        openSection.cardStyle()
                     }
                     .frame(width: 340, alignment: .topLeading)
                 }
                 VStack(spacing: 14) {
                     primaryPanel
                     migrationSection.cardStyle()
-                    openSection.cardStyle()
                 }
             }
             if project.framework == .laravel {
@@ -60,14 +58,12 @@ struct ProjectDetailView: View {
                                     .frame(maxWidth: .infinity, alignment: .topLeading)
                                 VStack(spacing: 14) {
                                     migrationSection.cardStyle()
-                                    openSection.cardStyle()
                                 }
                                 .frame(width: 340, alignment: .topLeading)
                             }
                             VStack(spacing: 14) {
                                 primaryPanel
                                 migrationSection.cardStyle()
-                                openSection.cardStyle()
                             }
                         }
                         if project.framework == .laravel {
@@ -408,46 +404,6 @@ struct ProjectDetailView: View {
                 .truncationMode(.middle)
                 .textSelection(.enabled)
             Spacer()
-        }
-    }
-
-    private var openSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionHeader(icon: "folder", title: "Otevřít")
-
-            HStack(spacing: 8) {
-                Text("Editor")
-                    .frame(width: 120, alignment: .leading)
-                Picker("Editor", selection: Binding(
-                    get: { model.editorAppName },
-                    set: { model.editorAppName = $0 }
-                )) {
-                    ForEach(model.detectedApps, id: \.path) { app in
-                        Text(app.name).tag(app.name)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 220, alignment: .leading)
-                Button("Otevřít v editoru") { model.openWithApp(model.editorAppName, folderPath: project.path) }
-                Spacer()
-            }
-
-            HStack(spacing: 8) {
-                Text("Terminál")
-                    .frame(width: 120, alignment: .leading)
-                Picker("Terminál", selection: Binding(
-                    get: { model.terminalAppName },
-                    set: { model.terminalAppName = $0 }
-                )) {
-                    ForEach(model.detectedApps, id: \.path) { app in
-                        Text(app.name).tag(app.name)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 220, alignment: .leading)
-                Button("Otevřít terminál") { model.openWithApp(model.terminalAppName, folderPath: project.path) }
-                Spacer()
-            }
         }
     }
 
