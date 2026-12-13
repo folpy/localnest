@@ -11,8 +11,9 @@ extension Color {
     static let nestBrand = Color(red: 0.239, green: 0.306, blue: 0.659)
 }
 
-// Odstraní systémovou lištu nástrojů okna (plovoucí tlačítko panelu
-// a duplicitní název); titulková lišta s traffic lights zůstává standardní.
+// Obsah okna je vynuceně světlý, titulková lišta ale bez split view
+// následovala tmavý režim systému a byla tmavá. Vzhled okna proto
+// nastavíme na světlý a zároveň skryjeme název (nese ho vlastní hlavička).
 private struct HideSystemToolbar: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
@@ -27,7 +28,9 @@ private struct HideSystemToolbar: NSViewRepresentable {
     private func apply(to view: NSView) {
         DispatchQueue.main.async {
             guard let window = view.window else { return }
-            window.toolbar = nil
+            window.appearance = NSAppearance(named: .aqua)
+            window.titlebarAppearsTransparent = true
+            window.backgroundColor = .controlBackgroundColor
             window.title = ""
         }
     }
@@ -39,6 +42,13 @@ struct MainView: View {
     var body: some View {
         mainContent
             .background(HideSystemToolbar())
+            // Prázdný toolbar jen proto, aby titulková lišta následovala
+            // světlé prostředí aplikace místo tmavého režimu systému.
+            .toolbar {
+                ToolbarItem(placement: .automatic) {
+                    Color.clear.frame(width: 0, height: 0)
+                }
+            }
     }
 
     private var mainContent: some View {
@@ -291,7 +301,9 @@ struct MainView: View {
                             .listRowSeparator(.hidden)
                     }
                 }
-                .listStyle(.sidebar)
+                // .plain místo .sidebar: sidebar styl mimo split view
+                // kreslí šedý pás nad prvním řádkem (ověřeno screenshotem).
+                .listStyle(.plain)
             }
 
             Text("\(model.filteredProjects.count) z \(model.projects.count) projektů")
