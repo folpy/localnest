@@ -8,6 +8,9 @@ private let sharedViewModel: MainViewModel = MainViewModel()
 
 @main
 struct LocalNestApp: App {
+    // Drží updater při životě po celou dobu běhu aplikace.
+    private let updater = AppUpdater.shared
+
     var body: some Scene {
         WindowGroup(id: "main") {
             MainView(model: sharedViewModel)
@@ -17,6 +20,13 @@ struct LocalNestApp: App {
                 .task { await VerificationRunner.runIfRequested(model: sharedViewModel) }
         }
         .windowResizability(.contentMinSize)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Zkontrolovat aktualizace…") {
+                    updater.checkForUpdates()
+                }
+            }
+        }
 
         // kvalifikováno, protože jádro má vlastní typ Settings (uložené nastavení aplikace)
         SwiftUI.Settings {
