@@ -642,3 +642,14 @@ naimportovanou databázi LocalNest; PHP 5.6 vrací kanonické 301
 a DB dotaz vrací 39 482 produktů. Akcent varianty D byl mezitím
 ztlumen (tlumené indigo) a zvýraznění vybraného řádku i barvy
 stavových ikon v seznamu doladěny na základě snímku uživatele.
+Na další zpětnou vazbu byl sidebar předělán do kompaktní
+minimalistické podoby (vybraný řádek tmavý s bílým textem, hledání
+nad seznamem, systémová titulková lišta průhledná bez duplicit),
+scrollování zrychleno (Menu místo popupů v řádcích, cache plánu
+vývojových procesů, dávkový `ps`) a nasazeny adresy bez portu:
+zapsaný blok v `/etc/hosts` + privilegovaná instance Nginx na
+80/443 se stejnými vygenerovanými bloky (`PrettyUrls.swift`,
+workeři běží jako aktuální uživatel). Aplikace se instaluje do
+`/Applications`; `build.sh` nově kopíruje CLI do balíčku před
+podpisem. Projekt bezvatriko byl v Chrome (MCP) otestován na
+adrese bez portu — skutečná homepage obchodu, bez DB chyby.

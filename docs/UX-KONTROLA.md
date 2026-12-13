@@ -224,3 +224,22 @@ nyní míří na naimportovanou databázi v LocalNest MariaDB
 (127.0.0.1:3306). Přes LocalNest PHP 5.6 vrací stejné kanonické 301
 na `php70.local:8888/bezvatriko/` jako na MAMPU a dotaz přes vlastní
 nastavení projektu vrací 39 482 produktů (shoda se zdrojem z Fáze 4).
+
+**Sidebar, scrollování a adresy bez portu (13. 12. 2026):** postranní
+panel předělán do kompaktní minimalistické podoby (hustší řádky,
+vybraný projekt tmavý s bílým textem — kontrast drží i v aktivním
+okně; hledání zpět nahoře nad seznamem; systémová titulková lišta
+je průhledná bez duplicitního názvu a tlačítka panelu, traffic
+lights zůstávají). Scrollování seznamu zrychleno: verze PHP v řádku
+je lehké Menu místo 62 nativních popupů, plán vývojových procesů se
+načítá jen při změně projektu a stav procesů se zjišťuje jedním
+`ps`. Adresy fungují i bez portu: blok v `/etc/hosts` je zapsaný
+(se zálohou) a běží pomocná privilegovaná instance na 80/443
+(Nastavení → Domény (hosts)); `http://bezvatriko.localnest/`
+bez portu ověřeno curl i v Chrome MCP (`bezvatriko-chrome-test.png`,
+skutečná homepage obchodu). Aplikace je nainstalovaná v
+`/Applications` (build opraven tak, že se CLI kopíruje do balíčku
+před podpisem). Ověření celku 30/34 — zbývající FAIL jsou prostředí
+(prázdné zachycení okna Nastavení, Tab) a dočasná kontrola HTTPS,
+která vyžaduje běžící běžný Nginx na 8081 (teď ho drží uživatelův
+Laravel dev server; instance na 80/443 běží nezávisle).

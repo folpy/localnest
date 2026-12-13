@@ -40,6 +40,9 @@ Použití:
   localnest hosts status [--json]
   localnest hosts install [--json]
   localnest hosts remove [--json]
+  localnest port80 start [--json]
+  localnest port80 stop [--json]
+  localnest port80 status [--json]
   localnest doctor [--json]
   localnest uninstall-data --yes [--json]
   localnest php versions [--installed] [--json]
@@ -515,6 +518,28 @@ do {
             else { print("Hotovo. Záloha předchozího /etc/hosts: \(backup)") }
         default:
             break
+        }
+
+    case "port80":
+        guard positional.count >= 2, ["start", "stop", "status"].contains(positional[1]) else {
+            printError("Použití: localnest port80 start|stop|status [--json]", json: json)
+            exit(2)
+        }
+        switch positional[1] {
+        case "start":
+            try engine.startPort80Proxy()
+        case "stop":
+            try engine.stopPort80Proxy()
+        default:
+            break
+        }
+        let status = engine.port80Status()
+        if json {
+            printJSON(status)
+        } else if status.running {
+            print("Adresy bez portu (80/443) běží (PID \(status.pid ?? 0)) — projekty jsou dostupné jen názvem, bez čísla portu.")
+        } else {
+            print("Adresy bez portu neběží.")
         }
 
     case "doctor":

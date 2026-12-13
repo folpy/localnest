@@ -6,15 +6,43 @@ import UniformTypeIdentifiers
 // Projekt lze přidat tlačítkem (dialog) i přetažením složky na okno.
 
 extension Color {
-    /// Akcent aplikace LocalNest (tlumené indigo, varianta D doladěná) —
-    /// prominentní tlačítka a zvýraznění; záměrně méně výrazný než čisté indigo.
-    static let nestBrand = Color(red: 0.333, green: 0.376, blue: 0.659)
+    /// Akcent aplikace LocalNest (tmavší indigo, varianta D doladěná) —
+    /// prominentní tlačítka a texty výběrů; tmavší kvůli kontrastu na světlém pozadí.
+    static let nestBrand = Color(red: 0.239, green: 0.306, blue: 0.659)
+}
+
+/// Skryje systémovou titulkovou lištu okna (duplicitní název + tlačítko panelu):
+/// okno má vlastní hlavičku, traffic lights zůstávají nad ní.
+private struct HideSystemTitlebar: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        apply(to: view)
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        apply(to: nsView)
+    }
+
+    private func apply(to view: NSView) {
+        DispatchQueue.main.async {
+            guard let window = view.window else { return }
+            window.toolbar = nil
+            window.titlebarAppearsTransparent = true
+            window.title = ""
+        }
+    }
 }
 
 struct MainView: View {
     let model: MainViewModel
 
     var body: some View {
+        mainContent
+            .background(HideSystemTitlebar())
+    }
+
+    private var mainContent: some View {
         VStack(spacing: 0) {
             header
             Divider()
@@ -192,43 +220,17 @@ struct MainView: View {
         .help("Přidat projekt ze složky (dialog) — nebo složku přetáhněte na okno")
     }
 
-    /// Jednotná nástrojová lišta (varianta D): stav vlevo, hledání uprostřed,
-    /// ikonky služeb a Přidat projekt vpravo. V úzkém okně se sama složí do dvou řádků.
+    /// Lišta služeb (varianta D doladěná): stavové pilulky vlevo, ikonky služeb
+    /// a Přidat projekt vpravo. Název aplikace ani hledání tu nejsou — název
+    /// nese systémová lišta okna a hledání je nahoře v seznamu projektů.
     /// Průvodce migrací žije v Nastavení.
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    Circle()
-                        .fill(model.allRunning ? Color.green : Color.secondary)
-                        .frame(width: 9, height: 9)
-                    Text("LocalNest")
-                        .font(.system(size: 16, weight: .semibold))
-                    serviceChips
-                    Spacer()
-                    headerSearchField
-                        .frame(minWidth: 150, idealWidth: 300, maxWidth: 320)
-                        .background(Capsule().fill(Color.secondary.opacity(0.12)))
-                    Spacer()
-                    headerServiceIcons
-                    addProjectButton
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        Circle()
-                            .fill(model.allRunning ? Color.green : Color.secondary)
-                            .frame(width: 9, height: 9)
-                        Text("LocalNest")
-                            .font(.system(size: 16, weight: .semibold))
-                        serviceChips
-                        Spacer()
-                        headerServiceIcons
-                        addProjectButton
-                    }
-                    headerSearchField
-                        .frame(maxWidth: .infinity)
-                        .background(Capsule().fill(Color.secondary.opacity(0.12)))
-                }
+            HStack(spacing: 10) {
+                serviceChips
+                Spacer()
+                headerServiceIcons
+                addProjectButton
             }
             if model.busy || model.errorText != nil {
                 HStack(spacing: 8) {
@@ -250,12 +252,17 @@ struct MainView: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .padding(.top, 36)
+        .padding(.bottom, 10)
         .background(Color(nsColor: .controlBackgroundColor))
     }
 
     private var sidebar: some View {
         VStack(spacing: 8) {
+            headerSearchField
+                .frame(maxWidth: .infinity)
+                .background(Capsule().fill(Color.secondary.opacity(0.12)))
+                .padding(.horizontal, 8)
             if model.projects.isEmpty {
                 emptyListGuidance
             } else if model.filteredProjects.isEmpty {
@@ -311,27 +318,28 @@ struct MainView: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Text(project.id)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(isSelected ? Color.white : Color(red: 0.161, green: 0.145, blue: 0.141))
                 Spacer()
-                dbStatusLabel(project)
+                dbStatusLabel(project, selected: isSelected)
             }
             HStack(spacing: 8) {
                 Text(project.host)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(isSelected ? Color.white.opacity(0.75) : Color(red: 0.431, green: 0.404, blue: 0.373))
                     .lineLimit(1)
                 Spacer()
                 Text(project.framework.label)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(isSelected ? Color.white.opacity(0.75) : Color(red: 0.431, green: 0.404, blue: 0.373))
                 phpPicker(project)
             }
         }
         .padding(.horizontal, 10)
-        .padding(.vertical, 8)
+        .padding(.vertical, 6)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(isSelected ? Color(red: 0.929, green: 0.918, blue: 0.988) : Color.white)
+                .fill(isSelected ? Color.nestBrand : Color.white)
         )
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -341,15 +349,19 @@ struct MainView: View {
         }
     }
 
-    private func dbStatusLabel(_ project: Project) -> some View {
+    private func dbStatusLabel(_ project: Project, selected: Bool) -> some View {
         let mariadbRunning = model.services.first { $0.name == "mariadb" }?.running ?? false
-        // Ikona i text ve stejné barvě (Label by ikonu tónoval akcentem aplikace).
+        // Ikona i text ve stejné barvě (Label by ikonu tónoval akcentem aplikace);
+        // na tmavém vybraném řádku světlejší odstíny, jinak tmavé kvuli kontrastu.
         let (icon, text, color): (String, String, Color) =
             !mariadbRunning
-                ? ("circle.slash", "DB neběží", .secondary)
+                ? ("circle.slash", "DB neběží",
+                   selected ? Color.white.opacity(0.65) : Color(red: 0.431, green: 0.404, blue: 0.373))
                 : model.databasesExisting.contains(project.database.name)
-                    ? ("checkmark.circle.fill", "DB připravena", .green)
-                    : ("exclamationmark.circle.fill", "DB chybí", .orange)
+                    ? ("checkmark.circle.fill", "DB připravena",
+                       selected ? Color(red: 0.53, green: 0.93, blue: 0.66) : Color(red: 0.09, green: 0.45, blue: 0.20))
+                    : ("exclamationmark.circle.fill", "DB chybí",
+                       selected ? Color(red: 0.99, green: 0.75, blue: 0.45) : Color(red: 0.80, green: 0.38, blue: 0.04))
         return HStack(spacing: 4) {
             Image(systemName: icon)
                 .font(.system(size: 11))
@@ -360,19 +372,34 @@ struct MainView: View {
         }
     }
 
+    /// Výběr verze v řádku jako lehké Menu (místo nativního popup pickeru
+    /// v každém řádku — scrollování seznamu je s nimi sekavé). Stejná akce.
     func phpPicker(_ project: Project) -> some View {
-        Picker("PHP verze", selection: Binding(
-            get: { project.phpVersion },
-            set: { model.setPhpVersion(projectId: project.id, version: $0) }
-        )) {
+        let isSelected = model.selectedProjectId == project.id
+        return Menu {
             ForEach(PhpVersion.allCases, id: \.self) { version in
-                Text(version.label + (model.installedPhpVersions.contains(version) ? "" : " (nenainstalováno)"))
-                    .tag(version)
+                Button {
+                    model.setPhpVersion(projectId: project.id, version: version)
+                } label: {
+                    Label(version.label + (model.installedPhpVersions.contains(version) ? "" : " (nenainstalováno)"),
+                          systemImage: version == project.phpVersion ? "checkmark" : "")
+                }
             }
+        } label: {
+            HStack(spacing: 4) {
+                Text(project.phpVersion.rawValue)
+            }
+            .font(.system(size: 13))
+            .foregroundStyle(isSelected ? Color.white : Color(red: 0.20, green: 0.24, blue: 0.58))
+            .padding(.horizontal, 8)
+            .frame(height: 26)
+            .background(RoundedRectangle(cornerRadius: 6)
+                .fill(isSelected ? Color.white.opacity(0.18) : Color.secondary.opacity(0.12)))
         }
-        .labelsHidden()
-        .frame(width: 110)
+        .menuStyle(.borderlessButton)
+        .fixedSize(horizontal: true, vertical: false)
         .disabled(model.busy)
         .help("PHP verze projektu (chybějící se po výběru nainstaluje)")
+        .accessibilityLabel("PHP verze projektu \(project.id)")
     }
 }

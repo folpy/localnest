@@ -25,8 +25,6 @@ cp Resources/Info.plist "$APP_BUNDLE/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 cp Scripts/manifest.json "$APP_BUNDLE/Contents/Resources/manifest.json"
 cp Scripts/build-php56-mcrypt.sh "$APP_BUNDLE/Contents/Resources/build-php56-mcrypt.sh"
-xattr -cr "$APP_BUNDLE" 2>/dev/null || true
-codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
 
 echo "==> Kompiluji CLI localnest…"
 swiftc -swift-version 5 \
@@ -37,8 +35,11 @@ swiftc -swift-version 5 \
   Sources/LocalNestCore/*.swift Sources/LocalNestCLI/main.swift
 cp Scripts/manifest.json "$OUT_DIR/manifest.json"
 cp Scripts/build-php56-mcrypt.sh "$OUT_DIR/build-php56-mcrypt.sh"
-# CLI uvnitř aplikace (zdroj pro aliasy v bin/ po prvním spuštění z GUI)
+# CLI uvnitř aplikace (zdroj pro aliasy v bin/ po prvním spuštění z GUI) —
+# musí být v balíčku před podpisem, jinak pečeť podpisu nesedí
 cp "$OUT_DIR/localnest" "$APP_BUNDLE/Contents/Resources/localnest"
+xattr -cr "$APP_BUNDLE" 2>/dev/null || true
+codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
 # dočasný alias starého jména příkazu (odstranení ve Fázi 5, PREJMENOVANI §3)
 printf '#!/bin/sh\nexec "$(dirname "$0")/localnest" "$@"\n' > "$OUT_DIR/localdev"
 chmod +x "$OUT_DIR/localdev"

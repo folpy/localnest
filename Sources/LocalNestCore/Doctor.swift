@@ -48,7 +48,10 @@ public enum DoctorSupport {
     }
 
     public static func isProcessAlive(pid: Int) -> Bool {
-        pid > 0 && kill(pid_t(pid), 0) == 0
+        guard pid > 0 else { return false }
+        if kill(pid_t(pid), 0) == 0 { return true }
+        // Cizí (root) proces: kill(0) vrací EPERM — proces ale žije.
+        return errno == EPERM
     }
 
     /// Velikost stromu adresáře v bajtech (0, když adresář neexistuje).

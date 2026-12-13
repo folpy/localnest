@@ -36,6 +36,7 @@ final class MainViewModel {
     var migrationInventory: MigrationInventoryDisplay?
     var migrationInventoryError: String?
     var hostsBlockInstalled: Bool = false
+    var port80Running: Bool = false
     var showMigrationWizard: Bool = false
     var migrationSummaries: [MigrationProjectSummary] = []
     var migrationSelection: Set<String> = []
@@ -43,6 +44,7 @@ final class MainViewModel {
     var doctorLoaded: Bool = false
     var pendingUninstallRuntime: Bool = false
     var devPlan: [DevProcessSpec] = []
+    var devPlanProjectId: String?
     var devStates: [DevProcessState] = []
     var logKind: String = "access"
     var logText: String = ""
@@ -142,6 +144,7 @@ final class MainViewModel {
         self.installedPhpVersions = engine.installedPhpVersions()
         self.settings = engine.store.loadSettings()
         self.hostsBlockInstalled = engine.hostsBlockInstalled()
+        self.port80Running = engine.port80Status().running
         let mariadbIsRunning = status.services.first { $0.name == "mariadb" }?.running ?? false
         self.databasesExisting = mariadbIsRunning ? engine.database.existingDatabases() : []
         self.dataLocationPendingRestart = customDataLocation() != nil &&
@@ -167,9 +170,15 @@ final class MainViewModel {
               project.framework == .laravel else {
             devPlan = []
             devStates = []
+            devPlanProjectId = nil
             return
         }
-        devPlan = (try? engine.devPlan(projectId: project.id)) ?? []
+        // Plán se čte z disku jen při změně projektu; periodický refresh
+        // (kousek po 5 s) pak už jen ověřuje běžící procesy — míň práce při scrollování.
+        if devPlanProjectId != project.id {
+            devPlan = (try? engine.devPlan(projectId: project.id)) ?? []
+            devPlanProjectId = project.id
+        }
         devStates = (try? engine.devStatus(projectId: project.id)) ?? []
     }
 
@@ -324,6 +333,18 @@ final class MainViewModel {
     }
 
     // MARK: - Fáze 5: diagnostika (doctor) a odinstalace runtime dat
+
+    func startPort80() {
+        runAsync(message: "Zapínám adresy bez portu (potvrďte heslo správce)…") { engine in
+            try engine.startPort80Proxy()
+        }
+    }
+
+    func stopPort80() {
+        runAsync(message: "Vypínám adresy bez portu (potvrďte heslo správce)…") { engine in
+            try engine.stopPort80Proxy()
+        }
+    }
 
     func loadDoctor() {
         guard let engine else { return }

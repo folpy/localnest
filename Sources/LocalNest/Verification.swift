@@ -376,7 +376,7 @@ enum VerificationRunner {
         model.onSelectionChanged()
         await settle(0.8)
         record("inventář migrace pro bezvatriko (zdrojová DB z konfigurace projektu)",
-               model.migrationInventory?.dbName == "bezvatriko_prod",
+               model.migrationInventory?.dbName == "localdev_bezvatriko",
                model.migrationInventory?.dbName ?? "žádný inventář")
 
         model.loadMigrationSummaries()
@@ -384,7 +384,7 @@ enum VerificationRunner {
         record("průvodce migrací: souhrny obsahují schválené projekty se zdrojovými DB",
                model.migrationSummaries.contains { $0.projectId == "ps16" && $0.sourceDbName == "ps16" } &&
                model.migrationSummaries.contains { $0.projectId == "kaufbauer-ps92" && $0.sourceDbName == "kaufbauer_ps92" } &&
-               model.migrationSummaries.contains { $0.projectId == "bezvatriko" && $0.sourceDbName == "bezvatriko_prod" } &&
+               model.migrationSummaries.contains { $0.projectId == "bezvatriko" && $0.sourceDbName == "localdev_bezvatriko" } &&
                model.migrationSummaries.contains { $0.projectId == "4fold" && $0.sourceDbName == "4fold" })
         model.showMigrationWizard = true
         await settle(1.2)

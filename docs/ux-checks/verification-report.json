@@ -16,7 +16,7 @@
       "passed" : true
     },
     {
-      "detail" : "požadováno 920×560, skutečná 920×612 (obsahové minimum)",
+      "detail" : "požadováno 920×560, skutečná 920×592 (obsahové minimum)",
       "name" : "minimální velikost okna respektována",
       "passed" : true
     },
@@ -106,7 +106,7 @@
       "passed" : true
     },
     {
-      "detail" : "bezvatriko_prod",
+      "detail" : "localdev_bezvatriko",
       "name" : "inventář migrace pro bezvatriko (zdrojová DB z konfigurace projektu)",
       "passed" : true
     },
@@ -156,7 +156,7 @@
       "passed" : true
     },
     {
-      "detail" : "žádný",
+      "detail" : "_TtGC7SwiftUIP10$1a78277c023AppKitWindowHostingViewGVS_15ModifiedContentGVS_8LazyViewGS1_GS1_V9LocalNest8MainViewVS_16_FlexFrameLayout_VS_14_TaskModifier2__VS_12RootModifier__",
       "name" : "Tab přesouvá fokus v okně",
       "passed" : false
     },
@@ -171,7 +171,7 @@
       "passed" : true
     }
   ],
-  "date" : "2026-12-13T13:06:50Z",
+  "date" : "2026-12-13T15:57:42Z",
   "files" : [
     "main-dark-default.png",
     "main-dark-min.png",

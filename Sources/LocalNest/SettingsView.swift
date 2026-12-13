@@ -141,7 +141,7 @@ struct SettingsView: View {
     private var hostsSection: some View {
         Section("Domény (hosts)") {
             Text(model.hostsBlockInstalled
-                 ? "Blok LocalNest je v /etc/hosts zapsaný — adresy typu projekt.localnest fungují bez portu v prohlížeči (stále přes port aplikace)."
+                 ? "Blok LocalNest je v /etc/hosts zapsaný — adresy typu projekt.localnest se překládají na tento počítač."
                  : "Bez zápisu do hosts fungují adresy přes 127.0.0.1:<port>. Zápis přidá řádky „127.0.0.1 <projekt>.localnest“ do spravovaného bloku aplikace; před úpravou vznikne záloha v datové složce aplikace.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -152,6 +152,21 @@ struct SettingsView: View {
                 Button("Odebrat domény LocalNest z hosts…", role: .destructive) { model.removeHostsBlock() }
                     .disabled(model.busy)
             }
+            Text(model.port80Running
+                 ? "Adresy bez portu (80/443) běží — projekty jsou dostupné jen názvem, bez čísla portu."
+                 : "Adresy bez portu neběží — s nimi půjde projekt otevřít jen názvem, bez čísla portu za adresou.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if !model.port80Running {
+                Button("Zapnout adresy bez portu (80)…") { model.startPort80() }
+                    .disabled(model.busy)
+            } else {
+                Button("Vypnout adresy bez portu…", role: .destructive) { model.stopPort80() }
+                    .disabled(model.busy)
+            }
+            Text("Po změně portů v nastavení restartujte adresy bez portu (vypnout a znovu zapnout).")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
         }
     }
 

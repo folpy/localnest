@@ -235,10 +235,25 @@ extension LocalNestEngine {
 
     public func devStatus(projectId: String) throws -> [DevProcessState] {
         let plan = try devPlan(projectId: projectId)
+        // Jedno `ps` pro všechny PID najednou (periodický refresh z GUI pak
+        // nespouští proces pro každý vývojový proces zvlášť).
+        var commandsByPid: [Int: String] = [:]
+        let pids = plan.compactMap { devPid(projectId: projectId, name: $0.name) }
+        if !pids.isEmpty {
+            let r = Shell.run("/bin/ps", ["-p", pids.map(String.init).joined(separator: ","), "-o", "pid=,command="])
+            if r.ok {
+                for line in r.stdout.components(separatedBy: "\n") {
+                    let parts = line.split(separator: " ", maxSplits: 1)
+                    if parts.count == 2, let pid = Int(parts[0]) {
+                        commandsByPid[pid] = String(parts[1])
+                    }
+                }
+            }
+        }
         return plan.map { spec in
-            DevProcessState(name: spec.name, label: spec.label,
-                            running: devProcessRunning(spec: spec, projectId: projectId),
-                            pid: devPid(projectId: projectId, name: spec.name))
+            let pid = devPid(projectId: projectId, name: spec.name)
+            let running = pid != nil && (commandsByPid[pid!] ?? "").contains(spec.marker)
+            return DevProcessState(name: spec.name, label: spec.label, running: running, pid: pid)
         }
     }
 
