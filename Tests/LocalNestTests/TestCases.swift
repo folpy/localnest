@@ -216,6 +216,15 @@ public func runAllTests() -> Int32 {
                   registered.database.name == "localnest_muj_projekt")
             let again = try engine.registerProject(atPath: newProjDir)
             check("registerProject je idempotentní", again.id == registered.id)
+            // prázdná složka (nový projekt bez webu) jde přidat ručně a přežije loadAll
+            let emptyDir = (tmpBase as NSString).appendingPathComponent("prazdny-projekt")
+            try FileManager.default.createDirectory(atPath: emptyDir, withIntermediateDirectories: true)
+            let empty = try engine.registerProject(atPath: emptyDir)
+            check("registerProject přijme i prázdnou složku",
+                  empty.framework == .generic && empty.docroot == ".")
+            check("ručně přidaný prázdný projekt přežije loadAll",
+                  try engine.loadAll().contains { $0.id == empty.id })
+            try engine.unregisterProject(projectId: empty.id)
             try engine.unregisterProject(projectId: registered.id)
             check("unregisterProject odebere z registru",
                   RegistryStore(paths: enginePaths).loadProjects().first { $0.id == registered.id } == nil)

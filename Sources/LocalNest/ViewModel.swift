@@ -562,13 +562,19 @@ final class MainViewModel {
     var dropTargeted: Bool = false
 
     /// Dialog „Přidat projekt“: výběr složky projektu (systémový dialog, žádné psaní cesty).
+    /// Povoluje i vytvoření nové (klidně prázdné) složky přímo v dialogu.
     func addProjectViaDialog() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
+        panel.canCreateDirectories = true
         panel.allowsMultipleSelection = false
         panel.prompt = "Přidat projekt"
-        panel.message = "Zvolte složku projektu (musí obsahovat web — index.php, wp-config.php, composer.json, artisan nebo config/autoload.php)"
+        panel.message = "Zvolte složku projektu (může být i prázdná — nový projekt)"
+        if let root = engine?.defaultRoots().first,
+           FileManager.default.fileExists(atPath: root) {
+            panel.directoryURL = URL(fileURLWithPath: root)
+        }
         guard panel.runModal() == .OK, let url = panel.url else { return }
         addProject(at: url)
     }

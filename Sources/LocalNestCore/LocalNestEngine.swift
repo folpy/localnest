@@ -95,17 +95,16 @@ public final class LocalNestEngine {
     // MARK: - přidání a odebrání projektu (dialog / přetažení v GUI)
 
     /// Zaregistruje projekt ze zvolené složky (dialog „Přidat projekt“ nebo drag&drop).
-    /// Složka musí být web (marker podle §10.2); už zaregistrovaná složka se jen vrátí.
+    /// Stačí existující složka — i prázdná (nový projekt bez webu); framework/docroot
+    /// se pak detekují jako generic/„.“. Markery dál hlídají jen automatický sken
+    /// v `loadAll`, aby se při startu nezaregistrovaly všechny zálohy a archivy.
+    /// Už zaregistrovaná složka se jen vrátí.
     @discardableResult
     public func registerProject(atPath rawPath: String) throws -> Project {
         let path = (rawPath as NSString).standardizingPath
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue else {
             throw LocalNestError.serviceFailed("Složka neexistuje: \(path)")
-        }
-        guard ProjectDiscovery.isWebFolder(path) else {
-            throw LocalNestError.serviceFailed(
-                "Složka \(path) neobsahuje web (chybí index.php, wp-config.php, composer.json, artisan nebo config/autoload.php).")
         }
         var projects = try loadAll()
         if let existing = projects.first(where: { $0.path == path }) {
