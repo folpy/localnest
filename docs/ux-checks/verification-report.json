@@ -116,6 +116,11 @@
       "passed" : true
     },
     {
+      "detail" : "screencapture exit 1, velikost 315428, prázdný obrázek: false",
+      "name" : "snímek migration-wizard-dark.png přes okno",
+      "passed" : false
+    },
+    {
       "detail" : "",
       "name" : "průvodce migrací zobrazen (výběr zaškrtávátky)",
       "passed" : true
@@ -156,7 +161,7 @@
       "passed" : true
     },
     {
-      "detail" : "_TtGC7SwiftUIP10$1a78277c023AppKitWindowHostingViewGVS_15ModifiedContentGVS_8LazyViewGS1_GS1_V9LocalNest8MainViewVS_16_FlexFrameLayout_VS_14_TaskModifier2__VS_12RootModifier__",
+      "detail" : "žádný",
       "name" : "Tab přesouvá fokus v okně",
       "passed" : false
     },
@@ -171,7 +176,7 @@
       "passed" : true
     }
   ],
-  "date" : "2026-12-12T21:45:05Z",
+  "date" : "2026-12-13T12:48:25Z",
   "files" : [
     "main-dark-default.png",
     "main-dark-min.png",

@@ -51,13 +51,39 @@ struct MainView: View {
         }
     }
 
+    /// Kulaté ikonkové tlačítko ovládání služeb (stejné akce jako dřívější
+    /// textová tlačítka Start/Stop/Restart; popisek nese tooltip + přístupnost).
+    private func serviceIconButton(systemName: String, help: String, isProminent: Bool,
+                                   disabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 13, weight: .semibold))
+                .frame(width: 34, height: 34)
+        }
+        .buttonStyle(.plain)
+        .background(Circle().fill(isProminent ? Color.nestBrand : Color.secondary.opacity(0.12)))
+        .foregroundStyle(isProminent ? Color.white : Color.primary)
+        .opacity(disabled ? 0.45 : 1)
+        .disabled(disabled)
+        .help(help)
+        .accessibilityLabel(help)
+    }
+
     private var detailPlaceholder: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "folder")
-                .font(.system(size: 40))
-                .foregroundStyle(.secondary)
+        VStack(spacing: 14) {
+            ZStack {
+                Circle()
+                    .fill(Color.nestBrand.opacity(0.10))
+                    .frame(width: 76, height: 76)
+                Image(systemName: "folder")
+                    .font(.system(size: 30))
+                    .foregroundStyle(Color.nestBrand)
+            }
             Text("Vyberte projekt v seznamu vlevo")
                 .foregroundStyle(.secondary)
+            Button("Přidat projekt") { model.addProjectViaDialog() }
+                .buttonStyle(.bordered)
+                .disabled(model.busy)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -162,19 +188,14 @@ struct MainView: View {
                         .lineLimit(1)
                 }
                 Spacer()
-                Button("Start") { model.start() }
-                    .buttonStyle(.borderedProminent)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .disabled(model.busy || model.allRunning)
-                Button("Stop") { model.stop() }
-                    .fixedSize(horizontal: true, vertical: false)
-                    .disabled(model.busy)
-                Button("Restart") { model.restart() }
-                    .fixedSize(horizontal: true, vertical: false)
-                    .disabled(model.busy)
-                Button("Obnovit stav") { model.refresh() }
-                    .fixedSize(horizontal: true, vertical: false)
-                    .disabled(model.busy)
+                serviceIconButton(systemName: "play.fill", help: "Start", isProminent: true,
+                                  disabled: model.busy || model.allRunning) { model.start() }
+                serviceIconButton(systemName: "stop.fill", help: "Stop", isProminent: false,
+                                  disabled: model.busy) { model.stop() }
+                serviceIconButton(systemName: "arrow.clockwise", help: "Restart", isProminent: false,
+                                  disabled: model.busy) { model.restart() }
+                serviceIconButton(systemName: "arrow.triangle.2.circlepath", help: "Obnovit stav", isProminent: false,
+                                  disabled: model.busy) { model.refresh() }
             }
             .frame(minHeight: 20)
         }
@@ -266,9 +287,7 @@ struct MainView: View {
             HStack(spacing: 8) {
                 phpPicker(project)
                 Spacer()
-                Text(project.framework.label)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                frameworkBadge(project.framework)
             }
         }
         .padding(.horizontal, 10)
@@ -283,6 +302,23 @@ struct MainView: View {
                 .frame(height: 0.5)
                 .padding(.horizontal, 10)
         }
+    }
+
+    /// Barevný štítek frameworku v řádku projektu (jen vzhled, hodnota se nemění).
+    private func frameworkBadge(_ framework: FrameworkType) -> some View {
+        let color: Color
+        switch framework {
+        case .prestashop: color = Color(red: 0.17, green: 0.42, blue: 0.69)
+        case .wordpress: color = Color(red: 0.11, green: 0.50, blue: 0.62)
+        case .laravel: color = Color(red: 0.89, green: 0.20, blue: 0.17)
+        case .generic, .unknown: color = Color.secondary.opacity(0.55)
+        }
+        return Text(framework.label)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(color))
     }
 
     private func dbStatusLabel(_ project: Project) -> some View {

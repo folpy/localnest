@@ -623,3 +623,8 @@ Pozor (nález 12. 12. 2026): velikosti zmenšené přes `sips` ztratily
 pozadí — proto ikona v Docku chyběla; správná cesta je zmenšení přes
 PIL + ověření pixelů po extrakci z `.icns`, pak `lsregister` a restart
 Docku. Záznam kontroly a nové snímky: `docs/UX-KONTROLA.md`.
+Na zpětnou vazbu uživatele (13. 12. 2026) prošel vzhled ještě moderním
+doladěním v rámci varianty A: kulatá ikonková tlačítka služeb
+(play/stop/restart/refresh s tooltipy), barevné štítky frameworků
+v seznamu projektů a kruhový prázdný stav detailu — pouze vzhled,
+stejné akce a disabled stavy.

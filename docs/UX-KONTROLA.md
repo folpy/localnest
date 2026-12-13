@@ -187,3 +187,12 @@ následně se obnovila registrace aplikací (`lsregister`), restartoval
 Dock a Finder a aplikace se znovu spustila. Postranní panel dostal
 výslovně bílé pozadí a nadpis detailu 24 pt, aby byla varianta A
 v běhu jasně rozpoznatelná.
+
+**Moderní doladění (13. 12. 2026, na zpětnou vazbu uživatele):** ovládání
+služeb v hlavičce tvoří kulatá ikonková tlačítka (Start/Stop/Restart/
+Obnovit stav — stejné akce i disabled stavy jako dříve, s tooltipem
+a přístupnostním popiskem), v seznamu projektů nesou frameworky barevné
+štítky (PrestaShop/WordPress/Laravel) a prázdný detail má kruhovou
+grafiku s tlačítkem Přidat projekt. Nové snímky `main-*.png` a
+`detail-bezvatriko-*.png` z běhu 12. 12. 2026 (ověření 31/35; FAIL =
+známé limitace prostředí u okna Nastavení/snippetu a Tabu).
