@@ -67,6 +67,14 @@ Hezké adresy zapnete v Nastavení → Domény (hosts) tlačítkem
 „Přidat domény do /etc/hosts…“ (admin prompt, záloha se uloží v datové
 složce). Odebrání blokem v téže sekci.
 
+Nejde to i bez čísla portu na konci adresy? Ano: ve stejné sekci zapněte
+„Zapnout adresy bez portu (80)“ — pomocná privilegovaná instance pak
+obsluhuje stejné projekty na portech 80/443 (admin prompt; po změně
+portů v nastavení ji restartujte vypnutím a opětovným zapnutím).
+Dokud jiná služba drží port 8081 (např. `php artisan serve` z
+`composer run dev`, který při startu náš Nginx zastaví), zůstává běžná
+instance na 8081 zastavená, ale adresy bez portu fungují dál.
+
 ## PHP 5.6: mcrypt a připojení k DB
 
 Vlastní build PHP 5.6.40 v LocalNest obsahuje mcrypt i pdo_mysql/mysqlnd
