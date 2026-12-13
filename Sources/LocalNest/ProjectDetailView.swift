@@ -15,16 +15,20 @@ struct ProjectDetailView: View {
             headerSection
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .top, spacing: 14) {
-                    configurationSection.cardStyle()
-                    databaseSection.cardStyle()
+                    primaryPanel
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                    VStack(spacing: 14) {
+                        migrationSection.cardStyle()
+                        openSection.cardStyle()
+                    }
+                    .frame(width: 340, alignment: .topLeading)
                 }
                 VStack(spacing: 14) {
-                    configurationSection.cardStyle()
-                    databaseSection.cardStyle()
+                    primaryPanel
+                    migrationSection.cardStyle()
+                    openSection.cardStyle()
                 }
             }
-            migrationSection.cardStyle()
-            openSection.cardStyle()
             if project.framework == .laravel {
                 devSection.cardStyle()
             }
@@ -52,16 +56,20 @@ struct ProjectDetailView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         ViewThatFits(in: .horizontal) {
                             HStack(alignment: .top, spacing: 14) {
-                                configurationSection.cardStyle()
-                                databaseSection.cardStyle()
+                                primaryPanel
+                                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                                VStack(spacing: 14) {
+                                    migrationSection.cardStyle()
+                                    openSection.cardStyle()
+                                }
+                                .frame(width: 340, alignment: .topLeading)
                             }
                             VStack(spacing: 14) {
-                                configurationSection.cardStyle()
-                                databaseSection.cardStyle()
+                                primaryPanel
+                                migrationSection.cardStyle()
+                                openSection.cardStyle()
                             }
                         }
-                        migrationSection.cardStyle()
-                        openSection.cardStyle()
                         if project.framework == .laravel {
                             devSection.cardStyle()
                         }
@@ -82,44 +90,96 @@ struct ProjectDetailView: View {
         .environment(\.colorScheme, .light)
     }
 
-    private var headerSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(project.id)
-                .font(.system(size: 24, weight: .semibold))
-            Text(project.path)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
-            HStack(spacing: 10) {
-                Button { model.openProjectUrl(project) } label: {
-                    Label("Otevřít web", systemImage: "globe")
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .fixedSize(horizontal: true, vertical: false)
-                .disabled(model.httpPort == nil)
-                Button { model.openProjectFolder(project) } label: {
-                    Label("Otevřít složku", systemImage: "folder")
-                }
-                .buttonStyle(.bordered)
-                .tint(Color(red: 0.161, green: 0.145, blue: 0.141))
-                .controlSize(.large)
-                .fixedSize(horizontal: true, vertical: false)
-                Button { model.showLogs() } label: {
-                    Label("Zobrazit logy", systemImage: "doc.text.magnifyingglass")
-                }
-                .buttonStyle(.bordered)
-                .tint(Color(red: 0.161, green: 0.145, blue: 0.141))
-                .controlSize(.large)
-                .fixedSize(horizontal: true, vertical: false)
-                Spacer()
+    private var headerActions: some View {
+        HStack(spacing: 8) {
+            Button { model.openProjectUrl(project) } label: {
+                Label("Otevřít web", systemImage: "globe")
             }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .fixedSize(horizontal: true, vertical: false)
+            .disabled(model.httpPort == nil && !model.port80Running)
+            Button { model.openProjectFolder(project) } label: {
+                Label("Otevřít složku", systemImage: "folder")
+            }
+            .buttonStyle(.bordered)
+            .tint(Color(red: 0.161, green: 0.145, blue: 0.141))
+            .controlSize(.large)
+            .fixedSize(horizontal: true, vertical: false)
+            Button { model.showLogs() } label: {
+                Label("Zobrazit logy", systemImage: "doc.text.magnifyingglass")
+            }
+            .buttonStyle(.bordered)
+            .tint(Color(red: 0.161, green: 0.145, blue: 0.141))
+            .controlSize(.large)
+            .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+
+    private var urlPill: some View {
+        HStack(spacing: 5) {
+            Image(systemName: project.httpsEnabled ? "lock.fill" : "globe")
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
             Text(model.projectUrlText(project))
                 .font(.caption)
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
+                .foregroundStyle(Color(red: 0.431, green: 0.404, blue: 0.373))
                 .lineLimit(1)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
         }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(Capsule().fill(Color.secondary.opacity(0.12)))
+    }
+
+    /// Hlavička detailu: v širokém okně název+cesta+adresa vlevo a akce vpravo
+    /// na jednom řádku; v úzkém se akce přesunou pod název.
+    private var headerSection: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(project.id)
+                        .font(.system(size: 22, weight: .semibold))
+                    Text(project.path)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                    urlPill
+                }
+                Spacer()
+                headerActions
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                Text(project.id)
+                    .font(.system(size: 22, weight: .semibold))
+                Text(project.path)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                headerActions
+                urlPill
+            }
+        }
+    }
+
+    /// Hlavní panel detailu: nastavení + databáze v jedné kartě oddělené linkou
+    /// (méně samostatných karet, přehlednější celek v každé šířce okna).
+    private var primaryPanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            configurationSection
+            Divider()
+            databaseSection
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .controlBackgroundColor)))
+        .overlay(RoundedRectangle(cornerRadius: 12)
+            .stroke(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.75))
     }
 
     private var configurationSection: some View {
