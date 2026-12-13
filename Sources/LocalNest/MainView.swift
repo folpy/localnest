@@ -11,9 +11,9 @@ extension Color {
     static let nestBrand = Color(red: 0.239, green: 0.306, blue: 0.659)
 }
 
-/// Skryje systémovou titulkovou lištu okna (duplicitní název + tlačítko panelu):
-/// okno má vlastní hlavičku, traffic lights zůstávají nad ní.
-private struct HideSystemTitlebar: NSViewRepresentable {
+// Odstraní systémovou lištu nástrojů okna (plovoucí tlačítko panelu
+// a duplicitní název); titulková lišta s traffic lights zůstává standardní.
+private struct HideSystemToolbar: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         apply(to: view)
@@ -28,7 +28,6 @@ private struct HideSystemTitlebar: NSViewRepresentable {
         DispatchQueue.main.async {
             guard let window = view.window else { return }
             window.toolbar = nil
-            window.titlebarAppearsTransparent = true
             window.title = ""
         }
     }
@@ -39,7 +38,7 @@ struct MainView: View {
 
     var body: some View {
         mainContent
-            .background(HideSystemTitlebar())
+            .background(HideSystemToolbar())
     }
 
     private var mainContent: some View {
@@ -254,8 +253,7 @@ struct MainView: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.top, 36)
-        .padding(.bottom, 10)
+        .padding(.vertical, 10)
         .background(Color(nsColor: .controlBackgroundColor))
     }
 
@@ -403,6 +401,11 @@ struct MainView: View {
             set: { if !$0 && model.pickerProjectId == project.id { model.pickerProjectId = nil } }
         )) {
             VStack(alignment: .leading, spacing: 2) {
+                Text("PHP verze")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.431, green: 0.404, blue: 0.373))
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 2)
                 ForEach(PhpVersion.allCases, id: \.self) { version in
                     Button {
                         model.pickerProjectId = nil
@@ -410,24 +413,28 @@ struct MainView: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "checkmark")
+                                .foregroundStyle(Color.nestBrand)
                                 .frame(width: 14)
                                 .opacity(version == project.phpVersion ? 1 : 0)
                             Text(version.label)
+                                .foregroundStyle(Color(red: 0.161, green: 0.145, blue: 0.141))
                             Spacer()
                             if !model.installedPhpVersions.contains(version) {
                                 Text("nenainstalováno")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(Color(red: 0.431, green: 0.404, blue: 0.373))
                             }
                         }
                         .padding(.horizontal, 8)
-                        .frame(width: 210, height: 28)
+                        .frame(width: 224, height: 28)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .padding(6)
+            .padding(8)
+            .background(Color.white)
+            .environment(\.colorScheme, .light)
         }
     }
 }

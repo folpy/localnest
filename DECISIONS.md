@@ -661,4 +661,7 @@ podepsaný `appcast.xml` (EdDSA klíč v Keychainu, účet
 První release **v0.1.1** je publikovaný a feed živý; aplikace má
 v menu „Zkontrolovat aktualizace…“ a automatickou kontrolu zapnutou.
 Instalace do `/Applications` (podpis opraven pořadím kopírování
-CLI/frameworku před codesignem).
+CLI/frameworku před codesignem). Výběr verze PHP v seznamu je
+vlastní pilulka s popoverem (světlý seznam verzí s tmavým textem,
+aktuální verze vždy viditelná v řádku) a titulková lišta okna je
+standardní bez duplicitního názvu a tlačítka panelu.
