@@ -373,41 +373,71 @@ struct MainView: View {
         }
     }
 
-    /// Výběr verze v řádku vlastním Menu tlačítkem: systémový popup Picker
-    /// na vybraném (tmavém) řádku splýval s pozadím a verze nebyla vidět.
-    /// Barvy pilulky se proto volí podle výběru řádku.
+    /// Výběr verze v řádku vlastní pilulkou s popoverem: systémový popup
+    /// Picker na vybraném (tmavém) řádku splýval s pozadím a verze nebyla
+    /// vidět, a Menu s vlastním popiskem na macOS text verze vůbec
+    /// nevykreslí (zůstane jen šipka). Pilulka proto barvy volí podle
+    /// výběru řádku a seznam verzí otevírá popover.
     func phpPicker(_ project: Project, selected: Bool) -> some View {
-        Menu {
-            ForEach(PhpVersion.allCases, id: \.self) { version in
-                Button {
-                    model.setPhpVersion(projectId: project.id, version: version)
-                } label: {
-                    HStack {
-                        Text(version.label + (model.installedPhpVersions.contains(version) ? "" : " (nenainstalováno)"))
-                        if version == project.phpVersion {
-                            Spacer()
-                            Image(systemName: "checkmark")
-                        }
-                    }
-                }
-            }
+        Button {
+            model.pickerProjectId = project.id
         } label: {
-            HStack(spacing: 3) {
-                Text(project.phpVersion.label)
+            HStack(spacing: 4) {
+                Text(project.phpVersion.rawValue)
+                    .font(.system(size: 13, weight: .medium))
+                Spacer(minLength: 2)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.system(size: 9, weight: .semibold))
             }
-            .font(.system(size: 12, weight: .medium))
             .foregroundStyle(selected ? Color.white : Color.nestBrand)
             .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(Capsule().fill(selected ? Color.white.opacity(0.20) : Color.secondary.opacity(0.12)))
-            .contentShape(Capsule())
+            .frame(width: 86, height: 26)
+            .background(RoundedRectangle(cornerRadius: 6)
+                .fill(selected ? Color.white.opacity(0.18) : Color.secondary.opacity(0.12)))
         }
-        .menuStyle(.borderlessButton)
-        .fixedSize(horizontal: true, vertical: false)
+        .buttonStyle(.plain)
         .disabled(model.busy)
         .help("PHP verze projektu (chybějící se po výběru nainstaluje)")
         .accessibilityLabel("PHP verze projektu \(project.id), aktuálně \(project.phpVersion.rawValue)")
+        .popover(isPresented: Binding(
+            get: { model.pickerProjectId == project.id },
+            set: { if !$0 && model.pickerProjectId == project.id { model.pickerProjectId = nil } }
+        )) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("PHP verze")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.431, green: 0.404, blue: 0.373))
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 2)
+                ForEach(PhpVersion.allCases, id: \.self) { version in
+                    Button {
+                        model.pickerProjectId = nil
+                        model.setPhpVersion(projectId: project.id, version: version)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(Color.nestBrand)
+                                .frame(width: 14)
+                                .opacity(version == project.phpVersion ? 1 : 0)
+                            Text(version.label)
+                                .foregroundStyle(Color(red: 0.161, green: 0.145, blue: 0.141))
+                            Spacer()
+                            if !model.installedPhpVersions.contains(version) {
+                                Text("nenainstalováno")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(Color(red: 0.431, green: 0.404, blue: 0.373))
+                            }
+                        }
+                        .padding(.horizontal, 8)
+                        .frame(width: 224, height: 28)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(8)
+            .background(Color.white)
+            .environment(\.colorScheme, .light)
+        }
     }
 }

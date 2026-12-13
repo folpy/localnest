@@ -25,6 +25,8 @@ final class MainViewModel {
     // vyhledávání (jediné povolené textové pole v GUI, §10.7)
     var searchText: String = ""
     var selectedProjectId: String?
+    /// Projekt, pro který je v řádku otevřený popover s výběrem PHP verze.
+    var pickerProjectId: String?
     /// Cache pro stav MariaDB v řádcích seznamu: řádky čtou jen tento Bool,
     /// takže periodický refresh služeb nepřekresluje celý seznam (plynulý scroll).
     var mariadbRunningCached: Bool = false
