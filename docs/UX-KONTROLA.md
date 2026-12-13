@@ -211,3 +211,16 @@ kontrola HTTPS na dočasném projektu, protože na portu 8081 mezitím běží
 uživatelův Laravel dev server (`php artisan serve`), který při svém
 startu LocalNest Nginx zastavil — prostředí, ne kód (jádro beze změny,
 testy 90/90).
+
+**Doladění barev a živý test bezvatriko (13. 12. 2026):** na zpětnou
+vazbu uživatele byl akcent ztlumen z výrazného indiga na tlumené
+indigo-šedé, vybraný řádek projektu má neprůhlednou jemnou výplň
+(namísto systémově modrého zvýraznění přes text) a ikony DB stavu
+mají vlastní barvy místo akcentu aplikace. Projekt
+`~/Sites/dev/bezvatriko` byl na žádost uživatele otestován v běhu:
+jeho `config/settings.inc.php` (záloha původního souboru je v datové
+složce aplikace, `migration/bezvatriko-settings.inc.php.pre-localnest`)
+nyní míří na naimportovanou databázi v LocalNest MariaDB
+(127.0.0.1:3306). Přes LocalNest PHP 5.6 vrací stejné kanonické 301
+na `php70.local:8888/bezvatriko/` jako na MAMPU a dotaz přes vlastní
+nastavení projektu vrací 39 482 produktů (shoda se zdrojem z Fáze 4).

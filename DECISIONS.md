@@ -636,3 +636,9 @@ z hlavního okna a přesunuto do Nastavení** (sekce Migrace z MAMP
 otvírá stejného průvodce). Následná kontrola HTTPS v ověření selhává
 kvůli portu 8081 obsazenému uživatelovým Laravel dev serverem, který
 při startu LocalNest Nginx zastavil — nejedná se o regresi kódu.
+Na žádost uživatele byl 13. 12. 2026 otestován projekt bezvatriko
+v běhu: jeho DB nastavení (se zálohou mimo projekt) míří na
+naimportovanou databázi LocalNest; PHP 5.6 vrací kanonické 301
+a DB dotaz vrací 39 482 produktů. Akcent varianty D byl mezitím
+ztlumen (tlumené indigo) a zvýraznění vybraného řádku i barvy
+stavových ikon v seznamu doladěny na základě snímku uživatele.

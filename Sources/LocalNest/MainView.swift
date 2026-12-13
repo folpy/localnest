@@ -6,8 +6,9 @@ import UniformTypeIdentifiers
 // Projekt lze přidat tlačítkem (dialog) i přetažením složky na okno.
 
 extension Color {
-    /// Akcent aplikace LocalNest (indigo, varianta D) — prominentní tlačítka a zvýraznění.
-    static let nestBrand = Color(red: 0.310, green: 0.275, blue: 0.898)
+    /// Akcent aplikace LocalNest (tlumené indigo, varianta D doladěná) —
+    /// prominentní tlačítka a zvýraznění; záměrně méně výrazný než čisté indigo.
+    static let nestBrand = Color(red: 0.333, green: 0.376, blue: 0.659)
 }
 
 struct MainView: View {
@@ -270,7 +271,7 @@ struct MainView: View {
                     ForEach(model.filteredProjects) { project in
                         projectRow(project)
                             .tag(project.id)
-                            .listRowBackground(Color.clear)
+                            .listRowBackground(Color.white)
                             .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
                             .listRowSeparator(.hidden)
                     }
@@ -330,7 +331,7 @@ struct MainView: View {
         .padding(.vertical, 8)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(isSelected ? Color.nestBrand.opacity(0.12) : Color.clear)
+                .fill(isSelected ? Color(red: 0.929, green: 0.918, blue: 0.988) : Color.white)
         )
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -342,17 +343,20 @@ struct MainView: View {
 
     private func dbStatusLabel(_ project: Project) -> some View {
         let mariadbRunning = model.services.first { $0.name == "mariadb" }?.running ?? false
-        return Group {
-            if !mariadbRunning {
-                Label("DB neběží", systemImage: "circle.slash")
-                    .font(.caption).foregroundStyle(.secondary)
-            } else if model.databasesExisting.contains(project.database.name) {
-                Label("DB připravena", systemImage: "checkmark.circle.fill")
-                    .font(.caption).foregroundStyle(.green)
-            } else {
-                Label("DB chybí", systemImage: "exclamationmark.circle.fill")
-                    .font(.caption).foregroundStyle(.orange)
-            }
+        // Ikona i text ve stejné barvě (Label by ikonu tónoval akcentem aplikace).
+        let (icon, text, color): (String, String, Color) =
+            !mariadbRunning
+                ? ("circle.slash", "DB neběží", .secondary)
+                : model.databasesExisting.contains(project.database.name)
+                    ? ("checkmark.circle.fill", "DB připravena", .green)
+                    : ("exclamationmark.circle.fill", "DB chybí", .orange)
+        return HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.system(size: 11))
+                .foregroundStyle(color)
+            Text(text)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(color)
         }
     }
 
