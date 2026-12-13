@@ -99,21 +99,28 @@ struct ProjectDetailView: View {
             .controlSize(.large)
             .fixedSize(horizontal: true, vertical: false)
             .disabled(model.httpPort == nil && !model.port80Running)
-            Button { model.openProjectFolder(project) } label: {
-                Label("Otevřít složku", systemImage: "folder")
+            headerIconButton(systemName: "folder", help: "Otevřít složku") {
+                model.openProjectFolder(project)
             }
-            .buttonStyle(.bordered)
-            .tint(Color(red: 0.161, green: 0.145, blue: 0.141))
-            .controlSize(.large)
-            .fixedSize(horizontal: true, vertical: false)
-            Button { model.showLogs() } label: {
-                Label("Zobrazit logy", systemImage: "doc.text.magnifyingglass")
+            headerIconButton(systemName: "doc.text.magnifyingglass", help: "Zobrazit logy") {
+                model.showLogs()
             }
-            .buttonStyle(.bordered)
-            .tint(Color(red: 0.161, green: 0.145, blue: 0.141))
-            .controlSize(.large)
-            .fixedSize(horizontal: true, vertical: false)
         }
+    }
+
+    /// Kulaté ikonkové tlačítko hlavičky detailu (popisek nese tooltip + přístupnost).
+    private func headerIconButton(systemName: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: 36, height: 36)
+        }
+        .buttonStyle(.plain)
+        .background(Circle().fill(Color.secondary.opacity(0.12)).frame(width: 36, height: 36))
+        .foregroundStyle(Color(red: 0.161, green: 0.145, blue: 0.141))
+        .frame(width: 36, height: 36)
+        .help(help)
+        .accessibilityLabel(help)
     }
 
     private var urlPill: some View {
@@ -133,37 +140,35 @@ struct ProjectDetailView: View {
         .background(Capsule().fill(Color.secondary.opacity(0.12)))
     }
 
-    /// Hlavička detailu: v širokém okně název+cesta+adresa vlevo a akce vpravo
-    /// na jednom řádku; v úzkém se akce přesunou pod název.
+    /// Hlavička detailu vždy na jednom řádku: název+cesta+adresa vlevo,
+    /// akce (web textově, složka/logy jako ikony) vpravo.
     private var headerSection: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 16) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(project.id)
-                        .font(.system(size: 22, weight: .semibold))
-                    Text(project.path)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .textSelection(.enabled)
-                    urlPill
-                }
-                Spacer()
-                headerActions
-            }
-            VStack(alignment: .leading, spacing: 10) {
+        HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(project.id)
                     .font(.system(size: 22, weight: .semibold))
+                    .lineLimit(1)
                 Text(project.path)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .textSelection(.enabled)
-                headerActions
                 urlPill
             }
+            Spacer()
+            headerActions
+        }
+    }
+
+    /// Nadpis sekce s malou ikonou pro rychlejší orientaci v detailu.
+    private func sectionHeader(icon: String, title: String) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color.nestBrand)
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
         }
     }
 
@@ -184,8 +189,7 @@ struct ProjectDetailView: View {
 
     private var configurationSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Nastavení projektu")
-                .font(.system(size: 13, weight: .semibold))
+            sectionHeader(icon: "slider.horizontal.3", title: "Nastavení projektu")
 
             HStack {
                 Text("PHP verze")
@@ -283,8 +287,7 @@ struct ProjectDetailView: View {
 
     private var databaseSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Databáze")
-                .font(.system(size: 13, weight: .semibold))
+            sectionHeader(icon: "cylinder.fill", title: "Databáze")
 
             // Instance je dnes jen údaj: všechny projekty sdílejí výchozí
             // MariaDB 11.4 (izolovaná instance se nikdy nenasadila) — proto
@@ -365,8 +368,7 @@ struct ProjectDetailView: View {
     /// Aplikace konfigurační soubory projektů needituje (§9 Fáze 4) — jen ukáže, co zkontrolovat.
     private var migrationSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Migrace z MAMP")
-                .font(.system(size: 13, weight: .semibold))
+            sectionHeader(icon: "arrow.triangle.2.circlepath", title: "Migrace z MAMP")
 
             if let inv = model.migrationInventory {
                 migrationRow("Zdrojová databáze", "\(inv.dbUser)@\(inv.dbHost)/\(inv.dbName)")
@@ -411,8 +413,7 @@ struct ProjectDetailView: View {
 
     private var openSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Otevřít")
-                .font(.system(size: 13, weight: .semibold))
+            sectionHeader(icon: "folder", title: "Otevřít")
 
             HStack(spacing: 8) {
                 Text("Editor")
@@ -453,8 +454,7 @@ struct ProjectDetailView: View {
     /// Vývojové procesy Laravel projektu (fronta, Vite, Pail, Reverb) pod správnou PHP verzí.
     private var devSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Vývojové procesy")
-                .font(.system(size: 13, weight: .semibold))
+            sectionHeader(icon: "terminal", title: "Vývojové procesy")
 
             if model.devPlan.isEmpty {
                 Text("Projekt nemá definované vývojové procesy (chybí scripts.dev v composer.json).")
@@ -509,8 +509,7 @@ struct ProjectDetailView: View {
     private var logsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Text("Logy")
-                    .font(.system(size: 13, weight: .semibold))
+                sectionHeader(icon: "doc.text.magnifyingglass", title: "Logy")
                 Picker("Druh logu", selection: Binding(
                     get: { model.logKind },
                     set: { model.logKind = $0; model.reloadLog() }

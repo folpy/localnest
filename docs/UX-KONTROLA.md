@@ -249,7 +249,9 @@ vedlejších akcí a adresu projektu bez portu, když běží instance
 na 80/443 (zobrazení i tlačítko Otevřít web). Hlavička detailu je
 sjednocená (akce vpravo v širokém okně, adresa v pilulce) a hlavní
 sloupec (Nastavení + Databáze) je jeden panel oddělený linkou;
-v širokém okně přibývá pravý sloupec s Migrací a sekcí Otevřít. Ověření celku 30/34 — zbývající FAIL jsou prostředí
+v širokém okně přibývá pravý sloupec s Migrací a sekcí Otevřít.
+Hlavička detailu je sjednocená na jednom řádku ve všech šířkách
+oka (akce jako ikony) a sekce mají malé ikony pro orientaci. Ověření celku 30/34 — zbývající FAIL jsou prostředí
 (prázdné zachycení okna Nastavení, Tab) a dočasná kontrola HTTPS,
 která vyžaduje běžící běžný Nginx na 8081 (teď ho drží uživatelův
 Laravel dev server; instance na 80/443 běží nezávisle).
