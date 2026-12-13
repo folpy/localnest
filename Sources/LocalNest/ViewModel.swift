@@ -25,8 +25,9 @@ final class MainViewModel {
     // vyhledávání (jediné povolené textové pole v GUI, §10.7)
     var searchText: String = ""
     var selectedProjectId: String?
-    /// Projekt, pro který je otevřený výběr PHP verze v seznamu (popover).
-    var pickerProjectId: String?
+    /// Cache pro stav MariaDB v řádcích seznamu: řádky čtou jen tento Bool,
+    /// takže periodický refresh služeb nepřekresluje celý seznam (plynulý scroll).
+    var mariadbRunningCached: Bool = false
 
     // nastavení (zrcadlo engine.Settings pro SwiftUI bindingy)
     var settings: Settings = Settings()
@@ -149,6 +150,7 @@ final class MainViewModel {
         self.port80Running = engine.port80Status().running
         let mariadbIsRunning = status.services.first { $0.name == "mariadb" }?.running ?? false
         self.databasesExisting = mariadbIsRunning ? engine.database.existingDatabases() : []
+        self.mariadbRunningCached = mariadbIsRunning
         self.dataLocationPendingRestart = customDataLocation() != nil &&
             customDataLocation() != engine.paths.base
         if let selectedProjectId, !projects.contains(where: { $0.id == selectedProjectId }) {
@@ -162,6 +164,7 @@ final class MainViewModel {
         services = status.services
         httpPort = status.httpPort
         mariadbPort = status.mariadbPort
+        mariadbRunningCached = status.services.first { $0.name == "mariadb" }?.running ?? false
         loadDevStatus()
     }
 
@@ -653,9 +656,19 @@ final class MainViewModel {
         NSWorkspace.shared.open(URL(fileURLWithPath: project.path))
     }
 
+    /// Adresa projektu pro zobrazení i otevření: bez portu, když běží
+    /// adresy bez portu (80/443); jinak s portem dle schématu (HTTP/HTTPS).
+    func projectUrlText(_ project: Project) -> String {
+        let scheme = project.httpsEnabled ? "https" : "http"
+        if port80Running { return "\(scheme)://\(project.host)/" }
+        let port = project.httpsEnabled ? (settings.httpsPort ?? 8443) : (httpPort ?? settings.httpPort ?? 8081)
+        return "\(scheme)://\(project.host):\(port)"
+    }
+
     func openProjectUrl(_ project: Project) {
-        guard let port = httpPort else { return }
-        NSWorkspace.shared.open(URL(string: "http://\(project.host):\(port)/")!)
+        if let url = URL(string: projectUrlText(project)) {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     func openWithApp(_ appName: String, folderPath: String) {

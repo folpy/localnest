@@ -244,7 +244,9 @@ s popover seznamem — číslo verze je v řádku vždy viditelné
 (předchozí Menu verzi v úzkém řádku ořezávalo na pouhou šipku).
 Framework se v řádcích seznamu nezobrazuje (jen v detailu projektu,
 kde jde případně změnit) — řádky jsou volnější a názvy hostitelů
-se neusekávají. Ověření celku 30/34 — zbývající FAIL jsou prostředí
+se neusekávají. Detail projektu má ztišené nadpisy sekcí, tmavý text
+vedlejších akcí a adresu projektu bez portu, když běží instance
+na 80/443 (zobrazení i tlačítko Otevřít web). Ověření celku 30/34 — zbývající FAIL jsou prostředí
 (prázdné zachycení okna Nastavení, Tab) a dočasná kontrola HTTPS,
 která vyžaduje běžící běžný Nginx na 8081 (teď ho drží uživatelův
 Laravel dev server; instance na 80/443 běží nezávisle).

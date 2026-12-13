@@ -102,30 +102,30 @@ struct ProjectDetailView: View {
                     Label("Otevřít složku", systemImage: "folder")
                 }
                 .buttonStyle(.bordered)
+                .tint(Color(red: 0.161, green: 0.145, blue: 0.141))
                 .controlSize(.large)
                 .fixedSize(horizontal: true, vertical: false)
                 Button { model.showLogs() } label: {
                     Label("Zobrazit logy", systemImage: "doc.text.magnifyingglass")
                 }
                 .buttonStyle(.bordered)
+                .tint(Color(red: 0.161, green: 0.145, blue: 0.141))
                 .controlSize(.large)
                 .fixedSize(horizontal: true, vertical: false)
                 Spacer()
             }
-            if let port = model.httpPort {
-                Text("http://\(project.host):\(port)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                    .lineLimit(1)
-            }
+            Text(model.projectUrlText(project))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .lineLimit(1)
         }
     }
 
     private var configurationSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Nastavení projektu")
-                .font(.headline)
+                .font(.system(size: 13, weight: .semibold))
 
             HStack {
                 Text("PHP verze")
@@ -224,7 +224,7 @@ struct ProjectDetailView: View {
     private var databaseSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Databáze")
-                .font(.headline)
+                .font(.system(size: 13, weight: .semibold))
 
             // Instance je dnes jen údaj: všechny projekty sdílejí výchozí
             // MariaDB 11.4 (izolovaná instance se nikdy nenasadila) — proto
@@ -306,7 +306,7 @@ struct ProjectDetailView: View {
     private var migrationSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Migrace z MAMP")
-                .font(.headline)
+                .font(.system(size: 13, weight: .semibold))
 
             if let inv = model.migrationInventory {
                 migrationRow("Zdrojová databáze", "\(inv.dbUser)@\(inv.dbHost)/\(inv.dbName)")
@@ -352,7 +352,7 @@ struct ProjectDetailView: View {
     private var openSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Otevřít")
-                .font(.headline)
+                .font(.system(size: 13, weight: .semibold))
 
             HStack(spacing: 8) {
                 Text("Editor")
@@ -394,7 +394,7 @@ struct ProjectDetailView: View {
     private var devSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Vývojové procesy")
-                .font(.headline)
+                .font(.system(size: 13, weight: .semibold))
 
             if model.devPlan.isEmpty {
                 Text("Projekt nemá definované vývojové procesy (chybí scripts.dev v composer.json).")
@@ -450,7 +450,7 @@ struct ProjectDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text("Logy")
-                    .font(.headline)
+                    .font(.system(size: 13, weight: .semibold))
                 Picker("Druh logu", selection: Binding(
                     get: { model.logKind },
                     set: { model.logKind = $0; model.reloadLog() }
