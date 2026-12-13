@@ -245,6 +245,12 @@ final class MainViewModel {
         }
     }
 
+    /// Otevření průvodce migrací z Nastavení (varianta D: tlačítko už není v hlavním okně).
+    func openMigrationWizard() {
+        loadMigrationSummaries()
+        showMigrationWizard = true
+    }
+
     func loadMigrationSummaries() {
         guard let engine else { return }
         migrationSummaries = (try? engine.migrationSummaries()) ?? []

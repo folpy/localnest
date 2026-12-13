@@ -14,6 +14,7 @@ struct SettingsView: View {
         // grouped Form, v sestavě ověření by Section jinak rozpadla na karty řádků.
         VStack(alignment: .leading, spacing: 20) {
             servicesSection
+            migrationSection
             portsSection
             hostsSection
             limitsSection
@@ -29,12 +30,13 @@ struct SettingsView: View {
             .stroke(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.75))
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color(red: 0.961, green: 0.945, blue: 0.918))
     }
 
     var body: some View {
         Form {
             servicesSection
+            migrationSection
             portsSection
             hostsSection
             limitsSection
@@ -44,6 +46,7 @@ struct SettingsView: View {
             uninstallSection
         }
         .formStyle(.grouped)
+        .environment(\.colorScheme, .light)
         .tint(.nestBrand)
         .onAppear { model.refreshLight() }
         .confirmationDialog(
@@ -86,6 +89,17 @@ struct SettingsView: View {
             }
             .pickerStyle(.segmented)
             .disabled(model.busy)
+        }
+    }
+
+    /// Průvodce migrací žije od varianty D tady v Nastavení (dříve tlačítko v hlavním okně).
+    private var migrationSection: some View {
+        Section("Migrace z MAMP") {
+            Text("Průvodce migrací databází z MAMP: výběr projektů, export a import.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button("Otevřít průvodce migrací…") { model.openMigrationWizard() }
+                .disabled(model.busy)
         }
     }
 

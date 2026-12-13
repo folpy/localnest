@@ -627,4 +627,12 @@ Na zpětnou vazbu uživatele (13. 12. 2026) prošel vzhled ještě moderním
 doladěním v rámci varianty A: kulatá ikonková tlačítka služeb
 (play/stop/restart/refresh s tooltipy), barevné štítky frameworků
 v seznamu projektů a kruhový prázdný stav detailu — pouze vzhled,
-stejné akce a disabled stavy.
+stejné akce a disabled stavy. Vzápětí uživatel zvolil z nových návrhů
+(`docs/design-variants-2/`) **variantu D „Teplá světlá“ s indigo
+paletou**: jednotná nástrojová lišta (hledání přesunuto do lišty,
+v úzkém okně se skládá do dvou řádků přes ViewThatFits), detail
+dvousloupcově v širokém okně, **tlačítko Migrace z MAMP odstraněno
+z hlavního okna a přesunuto do Nastavení** (sekce Migrace z MAMP
+otvírá stejného průvodce). Následná kontrola HTTPS v ověření selhává
+kvůli portu 8081 obsazenému uživatelovým Laravel dev serverem, který
+při startu LocalNest Nginx zastavil — nejedná se o regresi kódu.

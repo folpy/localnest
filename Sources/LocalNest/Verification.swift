@@ -274,14 +274,14 @@ enum VerificationRunner {
         if captureMain(name: "detail-bezvatriko-dark.png") == false,
            let project = model.selectedProject {
             _ = renderFallback(ProjectDetailView(model: model, project: project).verificationContent,
-                               size: CGSize(width: 760, height: 1500), scheme: .dark, name: "detail-bezvatriko-dark.png")
+                               size: CGSize(width: 760, height: 1900), scheme: .dark, name: "detail-bezvatriko-dark.png")
         }
         NSApp.appearance = NSAppearance(named: .aqua)
         await settle()
         if captureMain(name: "detail-bezvatriko-light.png") == false,
            let project = model.selectedProject {
             _ = renderFallback(ProjectDetailView(model: model, project: project).verificationContent,
-                               size: CGSize(width: 760, height: 1500), scheme: .light, name: "detail-bezvatriko-light.png")
+                               size: CGSize(width: 760, height: 1900), scheme: .light, name: "detail-bezvatriko-light.png")
         }
         NSApp.appearance = NSAppearance(named: .darkAqua)
         record("detail projektu vykreslen tmavý i světlý", true)
@@ -293,7 +293,7 @@ enum VerificationRunner {
         await settle(0.8)
         if let project = model.selectedProject {
             _ = renderFallback(ProjectDetailView(model: model, project: project).verificationContent,
-                               size: CGSize(width: 760, height: 1500), scheme: .dark, name: "detail-migration-dark.png")
+                               size: CGSize(width: 760, height: 1900), scheme: .dark, name: "detail-migration-dark.png")
             record("detail se sekcí Migrace z MAMP a přepínači HTTPS vykreslen",
                    model.migrationInventory != nil)
         }
@@ -307,7 +307,7 @@ enum VerificationRunner {
                model.devPlan.map { $0.name }.joined(separator: ", "))
         _ = captureMain(name: "detail-laravel-dark.png") ||
             renderFallback(ProjectDetailView(model: model, project: model.selectedProject!).verificationContent,
-                           size: CGSize(width: 760, height: 1500), scheme: .dark, name: "detail-laravel-dark.png")
+                           size: CGSize(width: 760, height: 1900), scheme: .dark, name: "detail-laravel-dark.png")
         model.selectedProjectId = "bezvatriko"
         model.onSelectionChanged()
 

@@ -52,6 +52,7 @@ struct MigrationWizardView: View {
             footerBlock
         }
         .padding(16)
+        .background(Color(red: 0.961, green: 0.945, blue: 0.918))
         .frame(minWidth: 640, minHeight: 480)
     }
 

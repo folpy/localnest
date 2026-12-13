@@ -13,8 +13,16 @@ struct ProjectDetailView: View {
     var verificationContent: some View {
         VStack(alignment: .leading, spacing: 14) {
             headerSection
-            configurationSection.cardStyle()
-            databaseSection.cardStyle()
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 14) {
+                    configurationSection.cardStyle()
+                    databaseSection.cardStyle()
+                }
+                VStack(spacing: 14) {
+                    configurationSection.cardStyle()
+                    databaseSection.cardStyle()
+                }
+            }
             migrationSection.cardStyle()
             openSection.cardStyle()
             if project.framework == .laravel {
@@ -24,6 +32,8 @@ struct ProjectDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(red: 0.961, green: 0.945, blue: 0.918))
+        .environment(\.colorScheme, .light)
     }
 
     var body: some View {
@@ -40,8 +50,16 @@ struct ProjectDetailView: View {
                 Divider()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        configurationSection.cardStyle()
-                        databaseSection.cardStyle()
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .top, spacing: 14) {
+                                configurationSection.cardStyle()
+                                databaseSection.cardStyle()
+                            }
+                            VStack(spacing: 14) {
+                                configurationSection.cardStyle()
+                                databaseSection.cardStyle()
+                            }
+                        }
                         migrationSection.cardStyle()
                         openSection.cardStyle()
                         if project.framework == .laravel {
@@ -60,7 +78,8 @@ struct ProjectDetailView: View {
             }
         }
         .onDisappear { model.stopLogTimer() }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(Color(red: 0.961, green: 0.945, blue: 0.918))
+        .environment(\.colorScheme, .light)
     }
 
     private var headerSection: some View {

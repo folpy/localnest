@@ -116,11 +116,6 @@
       "passed" : true
     },
     {
-      "detail" : "screencapture exit 1, velikost 315428, prázdný obrázek: false",
-      "name" : "snímek migration-wizard-dark.png přes okno",
-      "passed" : false
-    },
-    {
       "detail" : "",
       "name" : "průvodce migrací zobrazen (výběr zaškrtávátky)",
       "passed" : true
@@ -128,7 +123,7 @@
     {
       "detail" : "localnesthttpsfixture",
       "name" : "HTTPS zapnutí vygeneruje certifikát a ssl+redirect config",
-      "passed" : true
+      "passed" : false
     },
     {
       "detail" : "",
@@ -136,7 +131,7 @@
       "passed" : true
     },
     {
-      "detail" : "port-http=ok, port-https=ok, port-mariadb=ok, services=ok, mariadb-ping=ok, extensions=ok, php-version-files=warning, project-folders=ok, stale-pids=ok, https-certificates=ok, disk=ok, hosts=ok",
+      "detail" : "port-http=error, port-https=ok, port-mariadb=ok, services=warning, mariadb-ping=ok, extensions=ok, php-version-files=warning, project-folders=ok, stale-pids=warning, https-certificates=ok, disk=ok, hosts=ok",
       "name" : "diagnostika obsahuje kontroly portů, služeb, rozšíření a disku",
       "passed" : true
     },
@@ -176,7 +171,7 @@
       "passed" : true
     }
   ],
-  "date" : "2026-12-13T12:48:25Z",
+  "date" : "2026-12-13T13:06:50Z",
   "files" : [
     "main-dark-default.png",
     "main-dark-min.png",

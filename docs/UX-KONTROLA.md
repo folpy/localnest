@@ -196,3 +196,18 @@ a přístupnostním popiskem), v seznamu projektů nesou frameworky barevné
 grafiku s tlačítkem Přidat projekt. Nové snímky `main-*.png` a
 `detail-bezvatriko-*.png` z běhu 12. 12. 2026 (ověření 31/35; FAIL =
 známé limitace prostředí u okna Nastavení/snippetu a Tabu).
+
+**Varianta D „Teplá světlá“ (13. 12. 2026, výběr uživatele z návrhů
+`docs/design-variants-2/`):** jiné rozložení i barvy než A — jednotná
+nástrojová lišta (hledání uprostřed, ikonky služeb a Přidat projekt
+vpravo v jednom řádku; v úzkém okně se lišta sama skládá do dvou řádků),
+teplé pozadí a indigo akcent (paleta zvolená uživatelem), detail
+ve dvou sloupcích v širokém okně (v úzkém se sloupce skládají pod sebe),
+řádky projektů kompaktní na jednom řádku s frameworkem šedým textem.
+**Tlačítko Migrace z MAMP je z hlavního okna pryč** — průvodce se nově
+otvírá ze sekce Nastavení → Migrace z MAMP (funkce průvodce beze změny,
+per-projekt sekce v detailu zůstává). Ověření 30/34: navíc selhává
+kontrola HTTPS na dočasném projektu, protože na portu 8081 mezitím běží
+uživatelův Laravel dev server (`php artisan serve`), který při svém
+startu LocalNest Nginx zastavil — prostředí, ne kód (jádro beze změny,
+testy 90/90).
