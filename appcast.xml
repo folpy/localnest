@@ -3,13 +3,13 @@
     <channel>
         <title>LocalNest</title>
         <item>
-            <title>0.1.7</title>
-            <pubDate>Sun, 13 Dec 2026 19:09:03 +0100</pubDate>
-            <sparkle:version>8</sparkle:version>
-            <sparkle:shortVersionString>0.1.7</sparkle:shortVersionString>
+            <title>0.1.8</title>
+            <pubDate>Sun, 13 Dec 2026 20:22:50 +0100</pubDate>
+            <sparkle:version>9</sparkle:version>
+            <sparkle:shortVersionString>0.1.8</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/folpy/localnest/releases/download/v0.1.7/LocalNest-0.1.7.zip" length="2319646" type="application/octet-stream" sparkle:edSignature="qyBdVXFjfKJzvoDV1N90KxboWumz6LuXJqdgAgvBng6jpBV0zKG0xHC5cvfPbAhIikIgGKQBAcMAvEFOjD7jDg=="/>
+            <enclosure url="https://github.com/folpy/localnest/releases/download/v0.1.8/LocalNest-0.1.8.zip" length="2320352" type="application/octet-stream" sparkle:edSignature="8c1tMJPBxR/m8jO6ISBr8e9k5Pjld7mEzQ7wWShau9sLaz+y8Z8sVXqyvcI8dvrYnoD4SZRv+lmKprdKIfJYAw=="/>
         </item>
     </channel>
 </rss>
